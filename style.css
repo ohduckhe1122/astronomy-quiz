@@ -113,7 +113,7 @@ textarea{min-height:200px;margin-top:8px;line-height:1.7}
 .tick{display:flex;gap:12px;align-items:center;margin:12px 0;cursor:pointer;color:#d6dff2}
 .tick input{width:19px;height:19px;accent-color:#b8b2ff;flex:none}
 .toast{position:fixed;z-index:10;left:50%;bottom:30px;transform:translateX(-50%);border-radius:14px;padding:15px 20px;background:#eeefff;color:#111b34;width:max-content;max-width:92vw;box-shadow:0 6px 24px #0003}
-#time{color:#ffd8a1}
+
 @media(max-width:760px){
  .study{padding:0 16px 80px;margin-top:0}
  header{padding:15px 16px;gap:3px}
@@ -155,3 +155,29 @@ textarea{min-height:200px;margin-top:8px;line-height:1.7}
 @media(max-height:650px) and (min-width:541px){.entry{padding:26px 0}.profiles{margin:20px 0 12px}.person{width:180px;padding:6px 0 16px}.intro h1{font-size:2.9rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 dialog:has(.pan){width:min(800px,96vw);padding:28px 18px 8px}.pan{overflow:auto}.pan .chart{min-width:620px}.expand{border:1px solid var(--line);margin-top:6px}
+
+.weeks button{display:flex;flex-direction:column;align-items:stretch}
+.weeks b{flex:1}
+.weeks progress{margin-bottom:10px}
+.weeks button>small{font-size:.83rem}
+.pick{display:flex;gap:8px;margin:9px 0 20px}
+.pick button{border:1px solid var(--line);flex:1;padding:10px 4px}
+.pick.kinds{display:grid;grid-template-columns:1fr 1fr}
+.pick button[aria-pressed=true]{color:#f1edff;background:#514b93;border-color:#b5aaff}
+.pick small{margin-left:4px}
+dialog h3{font-size:1rem}
+.note{font-size:.91rem;margin:8px 0}
+.resume{background:#393669;color:#e7e3ff;font-size:.95rem;margin:12px 0 0}
+dialog .resume{margin:0 0 18px}
+.question progress{margin-bottom:16px}
+.qtools{display:flex;align-items:center;justify-content:space-between;color:#c2baff;font-size:.94rem}
+.qtools button{border:1px solid var(--line)}
+.qtools button[aria-pressed=true]{color:#ffe191;background:#ffd85915}
+@media(max-width:540px){
+ .weeks button{padding:14px 12px}
+ .weeks .row{gap:4px}
+ .weeks .row small{font-size:.8rem}
+ dialog{padding:28px 20px}
+ .banner .actions{margin-top:14px}
+ .sectionTitle{margin-top:21px}
+}
