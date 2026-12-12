@@ -1,0 +1,250 @@
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg')
+const names=['문영배','임규혁','게스트'],escapeHTML=s=>String(s??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')
+const blank=()=>({marks:{},drafts:{},history:[]})
+let id=-1,key='',version=null,data=blank(),dirty=false,busy=false,conflict=false,delay,clock,view='',season=3,reveal=false,loading=false
+const wrong=()=>bank.filter(q=>data.marks[q.id]?.ratio<1)
+const solved=()=>bank.filter(q=>data.marks[q.id]?.ratio===1)
+const newDraft=()=>({text:'',lines:[],checks:[]})
+const penIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 21l5-1L21 7l-4-4L4 16zm11-15 4 4"/></svg>'
+function toast(msg){let b=document.createElement('div');b.className='toast';b.textContent=msg;b.role='status';document.body.append(b);setTimeout(()=>b.remove(),3500)}
+function modal(html){dlg.innerHTML='<button class="close" aria-label="닫기" onclick="dlg.close()">×</button>'+html;if(!dlg.open)dlg.showModal()}
+function profiles(){
+ window.scrollTo(0,0)
+ view='profiles';clearInterval(clock);id=-1;key='';data=blank();version=null;dirty=false;conflict=false;dlg.close()
+ app.innerHTML=`<main class="entry">
+ <div class="intro"><div class="label"><i></i>기말고사 퀴즈<i></i></div>
+ <h1>우주와 천문학</h1>
+ <p>학습을 시작할 프로필을 선택하세요</p></div>
+ <div class="profiles">${[0,1].map(i=>`<button class="person p${i}" onclick="login(${i})">${planet(i)}<strong>${names[i]}</strong></button>`).join('')}</div>
+ <button class="guest" onclick="enter(2,'',null)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2c0-7 16-7 16 0v2"/></svg> 게스트로 시작하기</button>
+ </main>`
+}
+async function api(i,k,params={}){
+ const r=await fetch('https://astro-study-log-26a01.ohduckhe1122.chatgpt.site/progress',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:i,key:k,...params}),signal:AbortSignal.timeout(15000)})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
+}
+function login(i){
+ modal(`<form id="login" class="center p${i}">${planet(i)}<h2>${names[i]} 로그인</h2><p>개인 코드를 입력하면 다른 기기에서도<br>학습 기록을 이어갈 수 있어요.</p>
+ <input type="hidden" autocomplete="username" value="${names[i]}"><input type="password" maxlength="55" aria-label="개인 로그인 코드" autocomplete="current-password" placeholder="개인 로그인 코드" required autofocus>
+ <p role="alert" id="message"></p><button class="primary full">로그인</button></form>`)
+ const form=$('#login')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  let k=form.querySelector('[type=password]').value.toUpperCase().replace(/[\s-]/g,'')
+  const btn=form.querySelector('button'),msg=$('#message')
+  btn.disabled=true;btn.textContent='기록을 불러오는 중…'
+  try{
+   if(k.length!==25)throw Error('401')
+   const res=await api(i,k)
+   if(dlg.open&&form.isConnected)enter(i,k,res)
+  }catch(err){msg.textContent=err.message==='401'?'이 프로필의 로그인 코드를 확인해 주세요.':'서버 연결을 확인한 뒤 다시 시도해 주세요.'}
+  finally{btn.disabled=false;btn.textContent='로그인'}
+ }
+}
+function enter(i,k,res){
+ dlg.close();dlg.innerHTML='';id=i;key=k;version=res?.version??null;data=res?.data||blank();season=3
+ if(i===2)try{data=JSON.parse(localStorage.getItem('astro-guest-v1'))||blank()}catch{}
+ if(data.run?.end&&Date.now()>=data.run.end)finish();else home()
+}
+function showStatus(t){if($('#sync'))$('#sync').textContent=t}
+function save(ms=420){
+ if(id<0)return
+ dirty=true;clearTimeout(delay);showStatus('저장 중…')
+ delay=setTimeout(flush,ms)
+}
+async function flush(){
+ clearTimeout(delay)
+ if(busy||!dirty||conflict||id<0)return
+ busy=true;dirty=false
+ try{
+  if(id===2)localStorage.setItem('astro-guest-v1',JSON.stringify(data))
+  else version=(await api(id,key,{version,data})).version
+  showStatus(id===2?'기기에 저장됨':'동기화 완료')
+ }catch(e){
+  dirty=true;conflict=e.message==='409'
+  showStatus(conflict?'기록 충돌 · 확인':'저장 실패 · 재시도')
+  toast(conflict?'다른 기기에서 기록이 변경됐어요. 상단의 기록 충돌을 눌러 주세요.':'저장이 안 됐어요. 창을 닫기 전에 재시도해 주세요.')
+  busy=false;return
+ }
+ busy=false;if(dirty)await flush()
+}
+async function sync(){
+ if(busy||loading)return
+ if(conflict){
+  modal('<h2>다른 기기의 기록이 더 새로워요</h2><p>현재 화면의 미저장 변경을 버리고 서버의 최신 기록을 불러올까요?</p><button class="primary full" onclick="conflict=false;dirty=false;dlg.close();sync()">최신 기록 불러오기</button><button class="secondary full" onclick="dlg.close()">돌아가기</button>');return
+ }
+ if(dirty){await flush();return}
+ if(id===2)return toast('게스트 학습 기록은 이 브라우저에만 저장돼요.')
+ const old=version,who=id
+ loading=true
+ try{
+  const r=await api(id,key)
+  if(who!==id||busy||dirty||old!==version)return
+  if(r.version!==version){version=r.version;data=r.data||blank();home();toast('최신 기록을 불러왔어요.')}
+  else showStatus('동기화 완료')
+ }catch{showStatus('연결 확인 · 재시도')}
+ finally{loading=false}
+}
+async function logout(){
+ if(busy||loading)return toast('동기화가 끝난 뒤 다시 눌러 주세요.')
+ if(dirty)await flush()
+ if(dirty)return conflict?sync():toast('기록이 저장되지 않았어요. 먼저 재시도해 주세요.')
+ profiles()
+}
+addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=true}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else if(id>=0&&view==='home'&&!dirty)sync()})
+addEventListener('online',flush)
+function frame(html,page){
+ view=page;clearInterval(clock)
+ app.innerHTML=`<header><button class="brand" onclick="home()"><span>✦</span> 우주와 천문학</button>
+ <div class="account"><button id="sync" onclick="sync()">${conflict?'기록 충돌 · 확인':dirty||busy?'저장 중…':id===2?'이 기기에만 저장':'동기화 완료'}</button><button class="user" onclick="logout()">${names[id]} · ${id===2?'나가기':'로그아웃'}</button></div></header>
+ <main class="study">${html}</main>`
+ window.scrollTo(0,0)
+ if(data.run?.end){clock=setInterval(tick,500);tick()}
+}
+function tick(){
+ if(!data.run?.end)return
+ let sec=Math.ceil((data.run.end-Date.now())/1000)
+ if(sec<=0){dlg.close();finish();return}
+ if($('#time'))$('#time').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')
+}
+function home(){
+ const n=solved().length,r=data.run
+ frame(`<section class="banner"><div class="small">기말고사 대비 · 9~14주차</div>
+ <h1>${names[id]}님의 학습실</h1>
+ <p>단답형 ${bank.length}문항 · 계절별 별자리 서술형 4세트</p>
+ <div class="actions"><button class="primary" onclick="${r?'quiz()':'start(0)'}">${r?(r.end?'모의고사':'퀴즈')+' 이어풀기':'랜덤 10문제 풀기'}</button><button class="secondary" onclick="examIntro()">50분 모의고사</button></div>
+ ${r?`<p class="small">진행 중 · ${r.pos+1} / ${r.ids.length+(r.end?1:0)}문항 <strong id="time"></strong></p>`:''}
+ <div class="meter" style="--percent:${360*n/bank.length}deg"><div><b>${n}<small> / ${bank.length}</small></b>맞힌 문제</div></div></section>
+ <div class="quick"><button class="featured" onclick="essay(3)">${penIcon}<div><b>별자리 서술형</b><span>봄 · 여름 · 가을 · 겨울 그리기와 예시 답안</span></div></button>
+ <button onclick="review()"><div><b>오답 노트 <em>${wrong().length}</em></b><span>틀린 문제와 부분 정답 다시 풀기</span></div></button></div>
+ <div class="sectionTitle"><h2>주차별 단답형</h2><button onclick="start(1)">전체 풀기</button></div>
+ <div class="weeks">${topics.map((t,i)=>{
+ const set=bank.filter(q=>q.w===i+9),done=solved().filter(q=>q.w===i+9).length
+ return `<button onclick="start(${i+9})"><div class="row"><span>${i+9}주차</span><small>${done} / ${set.length}</small></div><b>${t}</b><progress value="${done}" max="${set.length}"></progress></button>`
+ }).join('')}</div>
+ <div class="sectionTitle"><h2>최근 학습 기록</h2></div>
+ ${historyHTML()}
+ <p class="foot">교재 기반 연습 문제입니다. 모의고사의 문항 수와 서술형 주제는 연습용으로 구성했습니다.</p>`,'home')
+}
+function historyHTML(){
+ return data.history.length?data.history.slice(0,6).map(a=>`<div class="record row"><span>${escapeHTML(a.title)} <small>${new Date(a.when).toLocaleDateString('ko-KR')}</small></span><b>${escapeHTML(a.result)}</b></div>`).join(''):'<p>완료한 학습 기록이 여기에 표시됩니다.</p>'
+}
+function record(title,result){data.history.unshift({title,result,when:Date.now()});data.history.length=Math.min(20,data.history.length)}
+function review(){
+ frame(`<button class="back" onclick="home()">학습실</button><div class="sectionTitle"><h2>오답 노트 · ${wrong().length}문항</h2>${wrong().length?'<button class="primary" onclick="start(2)">오답 다시 풀기</button>':''}</div>${wrong().map(q=>`<details class="box"><summary>${q.q}</summary>${feedback(q,data.marks[q.id])}</details>`).join('')||'<div class="box">아직 오답이 없어요. 단답형 문제를 풀어 보세요.</div>'}`,'review')
+}
+function shuffle(list){
+ let a=[...list]
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+function examIntro(){
+ modal('<h2>50분 모의고사</h2><p>주차별 단답형 3문항씩 총 18문항과 무작위 계절의 별자리 서술형 1문항입니다. 제출 후 단답형은 자동 채점하고 서술형은 예시와 비교합니다.</p><p>다른 화면으로 이동해도 시간은 계속 흐릅니다.</p><button class="primary full" onclick="start(3)">시험 시작</button>')
+}
+function start(mode,yes=false){
+ if(data.run&&!yes)return modal(`<h2>진행 중인 풀이가 있어요</h2><p>새로 시작하면 진행 중인 풀이가 종료됩니다. 이미 채점한 단답형의 기록은 유지됩니다.</p><button class="primary full" onclick="dlg.close();quiz()">이어서 풀기</button><button class="secondary full" onclick="start(${mode},true)">새로 시작하기</button>`)
+ dlg.close()
+ let list=mode===0?shuffle(bank).slice(0,10):mode===1?bank:mode===2?wrong():mode===3?topics.flatMap((_,i)=>shuffle(bank.filter(q=>q.w===i+9)).slice(0,3)):bank.filter(q=>q.w===mode)
+ if(!list.length)return home()
+ const title=['랜덤 퀴즈','전체 단답형','오답 복습','모의고사'][mode]||mode+'주차 단답형'
+ data.run={title,ids:list.map(q=>q.id),pos:0,entries:{},end:mode===3?Date.now()+3000000:0,season:Math.floor(Math.random()*4),draft:newDraft()}
+ save();quiz()
+}
+function norm(s){return String(s).normalize('NFKC').toLowerCase().replace(/1[⁄/]2/g,'0.5').replace(/km\/s|[·ㆍ !?()\-–_\s]/g,'').replace(/\.$/,'')}
+function grade(q,text){
+ const parts=String(text).split(/[,，、;\n]+/).map(norm).filter(Boolean)
+ const items=q.answers.map(group=>group.map(norm))
+ let rest=parts.join(''),hits=[]
+ for(const group of items){
+  const match=group.slice().sort((a,b)=>b.length-a.length).find(a=>items.length===1?rest===a:rest.includes(a))
+  hits.push(!!match)
+  if(match)rest=rest.replace(match,'')
+ }
+ rest=rest.replace(/과|와|및|하고/g,'')
+ let n=hits.filter(Boolean).length
+ const ratio=rest&&n===items.length?Math.max(0,(n-1)/items.length):n/items.length
+ return {text,ratio,hits,extra:!!rest}
+}
+function feedback(q,a){
+ const state=a.ratio===1?'정답':a.ratio?'부분 정답':'오답'
+ return `<div class="feedback"><b class="${a.ratio===1?'good':'bad'}">${state}</b><p>내 답 · ${escapeHTML(a.text)||'미입력'}</p><div class="answers">${q.answers.map((g,j)=>`<span class="${a.hits[j]?'good':'bad'}">${a.hits[j]?'✓':'·'} ${g[0]}</span>`).join('')}</div><p>${q.note}</p><small>${q.ref}${a.extra?' · 정답 외 표현이 있어요.':''}</small></div>`
+}
+function quiz(){
+ const r=data.run;if(!r)return home()
+ if(r.pos===r.ids.length)return essay(r.season,true)
+ const q=getQ(r.ids[r.pos]),a=r.entries[q.id]||{},answered=!!a.hits
+ frame(`<button class="back" onclick="home()">학습실</button><section class="box question">
+ <div class="row"><span class="small">${escapeHTML(r.title)}${r.title.includes("주차")?"":" · "+q.w+"주차"}</span><b><span id="time"></span>　${r.pos+1} / ${r.ids.length+Number(!!r.end)}</b></div>
+ <progress max="${r.ids.length+Number(!!r.end)}" value="${r.pos+1}"></progress>
+ <h2>${q.q}</h2>
+ <form id="response">${answered?feedback(q,a):`<input maxlength="180" id="answer" aria-label="단답형 답안" autocomplete="off" placeholder="${q.answers.length>1?'쉼표로 구분해 '+q.answers.length+'개 입력':'답을 입력하세요'}" value="${escapeHTML(a.text)}">`}
+ <div class="actions">${r.pos>0?'<button type="button" class="secondary" onclick="move(-1)">이전</button>':''}
+ ${!r.end&&!answered?'<button class="secondary" type="button" onclick="check(true)">모르겠어요</button>':''}
+ <button class="primary">${r.end||answered?(r.pos===r.ids.length-1?r.end?'서술형 풀기':'결과 보기':'다음 문제'):'정답 확인'}</button></div></form></section>`,'quiz')
+ if(!$('#response'))return
+ if($('#answer')){
+  $('#answer').oninput=e=>{r.entries[q.id]={text:e.target.value};save()}
+  if(innerWidth>700)$('#answer').focus()
+ }
+ $('#response').onsubmit=e=>{e.preventDefault();if(answered||r.end)move(1);else check(false)}
+}
+function check(skip){
+ const r=data.run,q=getQ(r.ids[r.pos]),v=skip?'':$('#answer').value.trim()
+ if(!skip&&!v)return toast('답을 입력하거나 모르겠어요를 눌러 주세요.')
+ data.marks[q.id]=r.entries[q.id]=grade(q,v);save();quiz()
+}
+function move(d){
+ const r=data.run;r.pos+=d
+ if(!r.end&&r.pos===r.ids.length)return finish()
+ save();quiz()
+}
+function finish(){
+ const r=data.run
+ if(!r)return home()
+ let score=0
+ for(const qid of r.ids){
+  let a=r.entries[qid]
+  if(!a?.hits)a=r.entries[qid]=grade(getQ(qid),a?.text||'')
+  data.marks[qid]=a;score+=a.ratio
+ }
+ const result=Number(score.toFixed(2))+' / '+r.ids.length
+ record(r.title,result)
+ if(r.end)data.last={season:r.season,draft:r.draft}
+ delete data.run;save(0)
+ frame(`<section class="box center"><div class="small">${escapeHTML(r.title)} 완료</div><h1>${result}</h1><p>단답형 환산 점수 · 각 항목에 같은 부분 점수 적용</p>
+ <div class="actions centered">${r.end?'<button class="primary" onclick="essay(data.last.season,false,true)">서술형 답안 비교</button>':''}<button class="secondary" onclick="review()">오답 노트</button><button class="secondary" onclick="home()">학습실</button></div></section><h2>단답형 풀이</h2>
+ ${r.ids.map(qid=>`<details class="box"><summary>${r.entries[qid].ratio===1?'✓':'○'} ${getQ(qid).q}</summary>${feedback(getQ(qid),r.entries[qid])}</details>`).join('')}`,'result')
+}
+function essay(i,exam=false,last=false,show=false){
+ season=i;reveal=show||last
+ const s=seasons[i],draft=last?data.last.draft:exam?data.run.draft:(data.drafts[i]??=newDraft())
+ frame(`<div class="row"><button class="back" onclick="home()">학습실</button><b id="time"></b></div>
+ <div class="row wrap"><h2>${exam?'모의고사 · 19 / 19':last?'최근 모의고사 답안':'별자리 서술형'}</h2>
+ ${exam||last?'':`<div class="tabs">${seasons.map((a,j)=>`<button class="${j===i?'chosen':''}" onclick="essay(${j})">${a.name}</button>`).join('')}</div>`}</div>
+ <section class="box"><h3>${s.name}철의 대표 별자리를 찾는 방법을 설명하고, ${i===2?'기준이 되는 도형과 주변 별자리':'주요 1등성의 이름과 별자리'}의 상대 위치를 그리세요.</h3>
+ <div class="split"><div><div class="row"><b>내 그림</b>${last?'':`<div><button id="undo">한 획 취소</button><button id="erase">지우기</button></div>`}</div>
+ <canvas aria-label="별자리 그리기 영역" width="1200" height="720" id="pad"></canvas>
+ <small>${last?'제출된 그림':'점을 찍거나 마우스와 손가락으로 선을 그리세요.'}</small></div>
+ <div><label for="writing">내 서술형 답안</label><textarea maxlength="2200" id="writing" ${last?'readonly':''} placeholder="처음 찾을 별자리부터 시작해 별의 이름, 소속 별자리, 연결 순서를 써 보세요.">${escapeHTML(draft.text)}</textarea>
+ <div class="actions">${exam?'<button class="secondary" onclick="move(-1)">이전</button><button class="primary" onclick="submitExam()">시험 제출</button>':last?'<button class="secondary" onclick="essay(season)">다시 연습하기</button>':`<button class="primary" onclick="essay(season,false,false,${!reveal});if(reveal)document.querySelector('#example').scrollIntoView({behavior:'smooth'})">${reveal?'예시 숨기기':'예시 답안과 비교'}</button>`}</div></div></div></section>
+ ${reveal?`<section id="example" class="box"><div class="row wrap"><h2>${s.title}</h2><small>13주차 PDF ${s.page}~${s.page+1}쪽</small></div><div class="split"><div>${chart(i)}<button class="expand" onclick="bigChart(season)">위치도 확대</button><p class="small">교재 방향 기준 모식도 · 실제 각거리와 다릅니다.</p></div><div><b>예시 답안</b><p class="copy">${s.answer}</p><p>${s.tip}</p></div></div>
+ <h3>스스로 채점하기</h3>${s.check.map((c,n)=>`<label class="tick"><input type="checkbox" ${draft.checks[n]?'checked':''}>${c}</label>`).join('')}
+ <div class="actions"><button class="primary" id="done">채점 기록하기</button></div></section>`:''}
+ ${!exam&&!last&&data.last?'<button class="secondary" onclick="essay(data.last.season,false,true)">최근 모의고사 답안 보기</button>':''}`,'essay')
+ if(!$('#writing'))return
+ if(last)$('#pad').style.pointerEvents='none'
+ drawing(draft)
+ $('#writing').oninput=e=>{draft.text=e.target.value;save()}
+ document.querySelectorAll('.tick input').forEach((box,n)=>box.onchange=()=>{draft.checks[n]=box.checked;save()})
+ if($('#done'))$('#done').onclick=()=>{record((last?'모의고사 ':'')+s.name+'철 서술형',draft.checks.filter(Boolean).length+' / 3');save(0);home()}
+}
+function bigChart(i){
+ modal('<h2>'+seasons[i].title+'</h2><div class="pan">'+chart(i)+'</div><p class="small">작은 화면에서는 좌우로 밀어 보세요.</p>')
+}
+function submitExam(){
+ const r=data.run,n=r.ids.filter(x=>!r.entries[x]?.text?.trim()).length
+ modal(`<h2>모의고사를 제출할까요?</h2><p>미응답 단답형 ${n}문항 · 서술형 ${r.draft.text.trim()||r.draft.lines.length?'작성함':'미작성'}</p><button class="primary full" onclick="dlg.close();finish()">제출하고 채점하기</button><button class="secondary full" onclick="dlg.close()">계속 풀기</button>`)
+}
+profiles()
