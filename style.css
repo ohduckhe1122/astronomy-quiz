@@ -181,3 +181,14 @@ dialog .resume{margin:0 0 18px}
  .banner .actions{margin-top:14px}
  .sectionTitle{margin-top:21px}
 }
+
+@media(max-width:420px){
+ .pick.counts{gap:5px}
+ .pick.counts button{font-size:.9rem;padding:11px 1px}
+ .sectionTitle small{font-size:.8rem}
+}
+@media(max-width:360px){
+ .pick.counts{display:grid;grid-template-columns:1fr 1fr}
+ .sectionTitle{flex-wrap:wrap}
+}
+@media(min-width:761px) and (max-width:960px){.banner .actions{max-width:calc(100% - 200px)}}

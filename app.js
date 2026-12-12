@@ -119,17 +119,25 @@ function normalizeRuns(){
   r.limit??=r.ids.length<=10?10:20
  }
 }
-function pending(w){return data.run?.scope===w?data.run:data.paused[w]}
+// Keep full-course progress separate from short random sets.
+const ALL=-1, COURSE=16
+const slotFor=(w,count)=>w===0&&count===ALL?COURSE:w
+const activeSlot=()=>data.run?slotFor(data.run.scope,data.run.limit):null
+function pending(slot){return activeSlot()===slot?data.run:data.paused[slot]}
+function fullCourse(){
+ if(pending(COURSE)&&!pending(COURSE).filter)return resume(COURSE)
+ setup(0,0,ALL)
+}
 function home(){
  normalizeRuns()
- const n=solved().length,r=data.run
+ const n=solved().length,r=data.run,full=pending(COURSE)
  frame(`<section class="banner"><div class="small">기말고사 대비 · 9~14주차</div>
  <h1>${names[id]}님의 학습실</h1>
  <p>단답형 ${bank.length}문항 · 별자리 서술형 4세트</p>
- <div class="actions"><button class="primary" onclick="setup(0)">전 주차 랜덤</button><button class="secondary" onclick="examIntro()">모의고사${pending(15)?' 이어풀기':''}</button></div>
+ <div class="actions"><button class="primary" onclick="setup(0)">전 주차 랜덤</button><button class="secondary" onclick="fullCourse()">${bank.length}문항 전체 ${full&&!full.filter?"이어풀기":"풀기"}</button><button class="secondary" onclick="examIntro()">모의고사${pending(15)?' 이어풀기':''}</button></div>
  ${r?`<button class="resume" onclick="quiz()">${escapeHTML(r.title)} 이어풀기 · ${r.pos+1} / ${r.ids.length+Number(r.exam)}</button>`:''}
  <div class="meter" style="--percent:${360*n/bank.length}deg"><div><b>${n}<small> / ${bank.length}</small></b>맞힌 문제</div></div></section>
- <div class="sectionTitle"><h2>주차별 문제 풀기</h2><small>10문항 · 20문항</small></div>
+ <div class="sectionTitle"><h2>주차별 문제 풀기</h2><small>10문항 · 20문항 · 전체</small></div>
  <div class="weeks">${topics.map((t,i)=>{
  const w=i+9,set=pool(w,0),done=set.filter(q=>data.marks[q.id]?.ratio===1).length,paused=pending(w)
  return `<button onclick="setup(${w})"><div class="row"><span>${w}주차</span><small>${set.length}문항</small></div><b>${t}</b><progress value="${done}" max="${set.length}"></progress><small>${paused?'이어풀기 · '+(paused.pos+1)+'번째':done+'문항 정답'}</small></button>`
@@ -145,34 +153,34 @@ function home(){
 }
 function setup(w,f=0,count=10){
  scope=w;filter=f;limit=count
- const p=pending(w),size=pool().length
+ const slot=slotFor(w,count),p=pending(slot),size=pool().length
  modal(`<h2>${w?w+'주차':'전 주차 랜덤'}</h2><p>${w?topics[w-9]:'9~14주차 · 매번 새로 섞어요'}</p>
- ${p?`<button class="full resume" onclick="resume(${w})">이어서 풀기 · ${escapeHTML(p.title)} ${p.pos+1}/${p.ids.length}</button>`:''}
+ ${p?`<button class="full resume" onclick="resume(${slot})">이어서 풀기 · ${escapeHTML(p.title)} ${p.pos+1}/${p.ids.length}</button>`:''}
  <h3>문제 유형</h3><div class="pick kinds">${modes.map((m,j)=>`<button aria-pressed="${j===f}" onclick="setup(scope,${j},limit)">${m} <small>${pool(w,j).length}</small></button>`).join('')}</div>
- <h3>한 번에 풀 문항 수</h3><div class="pick">${(w?[10,20]:[10,20,30]).map(c=>`<button aria-pressed="${count===c}" onclick="setup(scope,filter,${c})">${c}문항</button>`).join('')}</div>
- <p class="note">${!size?(f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'교재의 핵심 개념과 예시를 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
- <button class="primary full" ${size?'':'disabled'} onclick="begin()">${size?Math.min(count,size)+'문항 '+(p?'새로 ':'')+'풀기':'풀 문제가 없어요'}</button>`)
+ <h3>한 번에 풀 문항 수</h3><div class="pick counts">${(w?[10,20,ALL]:[10,20,30,ALL]).map(c=>`<button aria-pressed="${count===c}" onclick="setup(scope,filter,${c})">${c===ALL?"전체":c+"문항"}</button>`).join('')}</div>
+ <p class="note">${!size?(f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'교재의 핵심 개념과 예시를 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
+ <button class="primary full" ${size?'':'disabled'} onclick="begin()">${size?(count===ALL?size:Math.min(count,size))+'문항 '+(p?'새로 ':'')+'풀기':'풀 문제가 없어요'}</button>`)
 }
 function park(){
- if(data.run)data.paused[data.run.scope]=data.run
+ if(data.run)data.paused[activeSlot()]=data.run
  delete data.run
 }
 function resume(w){
  dlg.close()
- if(data.run?.scope!==w){park();data.run=data.paused[w];delete data.paused[w];save()}
+ if(activeSlot()!==w){park();data.run=data.paused[w];delete data.paused[w];save()}
  quiz()
 }
 function launch(w,f,count,ids,exam=false){
  if(!ids.length)return setup(w,f,count)
  dlg.close()
  park()
- delete data.paused[w]
- const title=exam?'모의고사':(w?w+'주차':'전 주차')+' '+(f?modes[f]:'랜덤')
+ delete data.paused[slotFor(w,count)]
+ const title=exam?'모의고사':(w?w+'주차':'전 주차')+' '+(f?modes[f]:count===ALL?'전체 풀기':'랜덤')
  data.run={scope:w,filter:f,limit:count,title,ids,pos:0,entries:{},exam,season:Math.floor(Math.random()*4),draft:newDraft()}
  save();quiz()
 }
 function begin(confirmed=false){
- if(pending(scope)&&!confirmed){
+ if(pending(slotFor(scope,limit))&&!confirmed){
   modal(`<h2>새로 풀까요?</h2><p>이 범위에서 풀던 묶음만 교체돼요. 채점 기록과 다른 주차의 진도는 유지됩니다.</p><button class="primary full" onclick="begin(true)">새로 풀기</button><button class="secondary full" onclick="setup(scope,filter,limit)">돌아가기</button>`)
   return
  }
@@ -181,7 +189,7 @@ function begin(confirmed=false){
 function drawSet(w,f,count,previous=[]){
  const ids=shuffle(pool(w,f)).map(q=>q.id)
  const ordered=ids.filter(x=>!previous.includes(x)).concat(ids.filter(x=>previous.includes(x)))
- launch(w,f,count,ordered.slice(0,count))
+ launch(w,f,count,count===ALL?ordered:ordered.slice(0,count))
 }
 function repeatSet(kind){
  const {scope:w,filter:f,limit:c,ids,entries}=completed
@@ -241,7 +249,7 @@ function quiz(){
  if(r.pos===r.ids.length)return essay(r.season,true)
  const q=getQ(r.ids[r.pos]),a=r.entries[q.id]||{},answered=!!a.hits
  frame(`<button class="back" onclick="home()">학습실</button><section class="box question">
- <div class="row"><span class="small">${escapeHTML(r.title)}${r.title.includes("주차")?"":" · "+q.w+"주차"}</span><b>${r.pos+1} / ${r.ids.length+Number(!!r.exam)}</b></div>
+ <div class="row"><span class="small">${escapeHTML(r.title)}${r.scope>=9&&r.scope<=14?"":" · "+q.w+"주차"}</span><b>${r.pos+1} / ${r.ids.length+Number(!!r.exam)}</b></div>
  <progress max="${r.ids.length+Number(!!r.exam)}" value="${r.pos+1}"></progress>
  <div class="qtools"><span>${q.core?'주요 문제':''}</span><button aria-pressed="${!!data.stars[q.id]}" onclick="toggleStar(this)">${starLabel(q)}</button></div>
  <h2>${q.q}</h2>
@@ -281,7 +289,7 @@ function finish(){
  completed=r
  delete data.run;save(0)
  frame(`<section class="box center"><div class="small">${escapeHTML(r.title)} 완료</div><h1>${result}</h1><p>단답형 환산 점수 · 각 항목에 같은 부분 점수 적용</p>
- <div class="actions centered">${r.exam?'<button class="primary" onclick="essay(data.last.season,false,true)">서술형 답안 비교</button>':''}${r.exam?'':`${pool(r.scope,r.filter).length?'<button class="primary" onclick="repeatSet(\'next\')">다음 랜덤 묶음</button>':''}<button class="secondary" onclick="repeatSet('same')">같은 문제 다시 풀기</button>${score<r.ids.length?'<button class="secondary" onclick="repeatSet(\'wrong\')">이번 오답만 다시 풀기</button>':''}`}<button class="secondary" onclick="review()">오답 노트</button><button class="secondary" onclick="home()">학습실</button></div></section><h2>단답형 풀이</h2>
+ <div class="actions centered">${r.exam?'<button class="primary" onclick="essay(data.last.season,false,true)">서술형 답안 비교</button>':''}${r.exam?'':`${r.limit!==ALL&&pool(r.scope,r.filter).length?'<button class="primary" onclick="repeatSet(\'next\')">다음 랜덤 묶음</button>':''}<button class="secondary" onclick="repeatSet('same')">같은 문제 다시 풀기</button>${score<r.ids.length?'<button class="secondary" onclick="repeatSet(\'wrong\')">이번 오답만 다시 풀기</button>':''}`}<button class="secondary" onclick="review()">오답 노트</button><button class="secondary" onclick="home()">학습실</button></div></section><h2>단답형 풀이</h2>
  ${r.ids.map(qid=>`<details class="box"><summary>${r.entries[qid].ratio===1?'✓':'○'} ${getQ(qid).q}</summary>${feedback(getQ(qid),r.entries[qid])}</details>`).join('')}`,'result')
 }
 function essay(i,exam=false,last=false,show=false){
