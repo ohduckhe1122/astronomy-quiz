@@ -192,3 +192,49 @@ dialog .resume{margin:0 0 18px}
  .sectionTitle{flex-wrap:wrap}
 }
 @media(min-width:761px) and (max-width:960px){.banner .actions{max-width:calc(100% - 200px)}}
+
+.bookLink{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;background:linear-gradient(110deg,#302c66,#192750);border:1px solid #928aff77;padding:17px 22px;border-radius:18px}
+.bookLink span:first-child{display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:1.13rem}
+.bookLink span+span{font-size:.94rem;color:#cbd8ff;text-align:right}
+.bookLink:hover{background:#353674}
+.bookLink svg,.reader dt,.learnPeek{color:#c3beff}
+.learnPeek{display:block;border:1px solid var(--line);font-size:.93rem;margin-top:14px}
+.learnTop .back,.study .row .resume{margin:0}
+.studyTabs{display:grid;grid-template-columns:repeat(6,1fr);padding:5px;border:1px solid var(--line);background:#0d1834;border-radius:16px;margin-bottom:18px}
+.studyTabs button[aria-pressed=true]{color:#111737;background:#bebaff}
+.learnLayout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
+.units{display:flex;flex-direction:column;gap:5px;padding:16px;border-radius:19px;background:#0e1835f7;border:1px solid var(--line)}
+.units h3{margin:6px 8px 14px}
+.units button{text-align:left;color:#c1cfea}
+.units .allCards{border:1px solid #8d9de159;margin-top:8px;font-size:.92rem}
+.units button[aria-pressed=true],.reader .mark[aria-pressed=true]{background:#373969;color:white}
+.reader h2{margin-top:13px;font-size:1.65rem}
+.reader .lead{color:#e1e6fa;line-height:1.8}
+.reader dl{margin:20px 0 12px}
+.reader dl div{border-top:1px solid var(--line);padding:16px 0}
+.reader dt{font-weight:700;font-size:1.06rem}
+.reader dd{margin:6px 0 0;line-height:1.85;color:#e2e8f9}
+.reader .mark,.nextUnit{border:1px solid var(--line);color:#cecaff}
+.nextUnit{margin-top:16px}
+.reader .actions>*{flex:auto}
+.skyStudy .chart{margin:20px auto 6px}
+.skyStudy .expand{margin-right:6px}
+dialog:has(.compact){width:min(680px,94vw)}
+.compact .skyStudy button{display:none}
+#matches{max-height:50vh;overflow:auto;margin-top:12px}
+#matches button{display:block;text-align:left;width:100%}
+#matches small{display:inline-block;min-width:58px;color:var(--lav)}
+.memory .feedback h2{margin:14px 0}
+@media(max-width:780px){
+ .learnLayout{display:block}
+ .units{flex-direction:row;flex-wrap:wrap;gap:4px;padding:12px;margin-bottom:12px}
+ .units h3{width:100%;margin:0 4px 6px;font-size:1rem}
+ .units button,.units .allCards{font-size:.9rem;padding:7px 9px;margin:0}
+ .studyTabs{margin-bottom:12px}
+ .studyTabs button{font-size:.89rem;padding:9px 1px}
+ .reader .actions>*{font-size:.9rem;padding:12px 8px}
+ .bookLink{padding:16px;gap:12px}
+ .bookLink span+span{font-size:.84rem}
+ .bookLink span:first-child{font-size:1rem;gap:8px}
+}
+@media(max-width:365px){.studyTabs{grid-template-columns:repeat(3,1fr)}}

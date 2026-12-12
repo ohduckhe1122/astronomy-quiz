@@ -10,7 +10,7 @@ function toast(msg){let b=document.createElement('div');b.className='toast';b.te
 function modal(html){dlg.innerHTML='<button class="close" aria-label="닫기" onclick="dlg.close()">×</button>'+html;if(!dlg.open)dlg.showModal()}
 function profiles(){
  window.scrollTo(0,0)
- view='profiles';completed=null;id=-1;key='';data=blank();version=null;dirty=false;conflict=false;dlg.close()
+ view='profiles';completed=null;deck=null;id=-1;key='';data=blank();version=null;dirty=false;conflict=false;dlg.close()
  app.innerHTML=`<main class="entry">
  <div class="intro"><div class="label"><i></i>기말고사 퀴즈<i></i></div>
  <h1>우주와 천문학</h1>
@@ -137,6 +137,7 @@ function home(){
  <div class="actions"><button class="primary" onclick="setup(0)">전 주차 랜덤</button><button class="secondary" onclick="fullCourse()">${bank.length}문항 전체 ${full&&!full.filter?"이어풀기":"풀기"}</button><button class="secondary" onclick="examIntro()">모의고사${pending(15)?' 이어풀기':''}</button></div>
  ${r?`<button class="resume" onclick="quiz()">${escapeHTML(r.title)} 이어풀기 · ${r.pos+1} / ${r.ids.length+Number(r.exam)}</button>`:''}
  <div class="meter" style="--percent:${360*n/bank.length}deg"><div><b>${n}<small> / ${bank.length}</small></b>맞힌 문제</div></div></section>
+ ${learnLink()}
  <div class="sectionTitle"><h2>주차별 문제 풀기</h2><small>10문항 · 20문항 · 전체</small></div>
  <div class="weeks">${topics.map((t,i)=>{
  const w=i+9,set=pool(w,0),done=set.filter(q=>data.marks[q.id]?.ratio===1).length,paused=pending(w)
@@ -156,6 +157,7 @@ function setup(w,f=0,count=10){
  const slot=slotFor(w,count),p=pending(slot),size=pool().length
  modal(`<h2>${w?w+'주차':'전 주차 랜덤'}</h2><p>${w?topics[w-9]:'9~14주차 · 매번 새로 섞어요'}</p>
  ${p?`<button class="full resume" onclick="resume(${slot})">이어서 풀기 · ${escapeHTML(p.title)} ${p.pos+1}/${p.ids.length}</button>`:''}
+ ${w?`<button class="secondary full" style="margin:0 0 16px" onclick="study('${w-9}-0')">${w}주차 개념 공부</button>`:''}
  <h3>문제 유형</h3><div class="pick kinds">${modes.map((m,j)=>`<button aria-pressed="${j===f}" onclick="setup(scope,${j},limit)">${m} <small>${pool(w,j).length}</small></button>`).join('')}</div>
  <h3>한 번에 풀 문항 수</h3><div class="pick counts">${(w?[10,20,ALL]:[10,20,30,ALL]).map(c=>`<button aria-pressed="${count===c}" onclick="setup(scope,filter,${c})">${c===ALL?"전체":c+"문항"}</button>`).join('')}</div>
  <p class="note">${!size?(f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'교재의 핵심 개념과 예시를 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
@@ -242,7 +244,7 @@ function grade(q,text){
 }
 function feedback(q,a){
  const state=a.ratio===1?'정답':a.ratio?'부분 정답':'오답'
- return `<div class="feedback"><b class="${a.ratio===1?'good':'bad'}">${state}</b><p>내 답 · ${escapeHTML(a.text)||'미입력'}</p><div class="answers">${q.answers.map((g,j)=>`<span class="${a.hits[j]?'good':'bad'}">${a.hits[j]?'✓':'·'} ${g[0]}</span>`).join('')}</div><p>${q.note}</p><small>${q.ref}${a.extra?' · 정답 외 표현이 있어요.':''}</small></div>`
+ return `<div class="feedback"><b class="${a.ratio===1?'good':'bad'}">${state}</b><p>내 답 · ${escapeHTML(a.text)||'미입력'}</p><div class="answers">${q.answers.map((g,j)=>`<span class="${a.hits[j]?'good':'bad'}">${a.hits[j]?'✓':'·'} ${g[0]}</span>`).join('')}</div><p>${q.note}</p><small>${q.ref}${a.extra?' · 정답 외 표현이 있어요.':''}</small><button type="button" class="learnPeek" onclick="peek('${q.id}')">관련 개념 보기</button></div>`
 }
 function quiz(){
  const r=data.run;if(!r)return home()
