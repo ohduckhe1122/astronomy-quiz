@@ -28,13 +28,13 @@ const seasons=[
  check:['오리온자리와 출발점 리겔을 찾았다.','여섯 1등성의 이름과 소속 별자리를 정확하게 썼다.','반시계로 이어 마지막에 리겔로 돌아오는 육각형을 그렸다.'],
  tip:'점선은 베텔게우스·프로키온·시리우스를 이은 겨울철 대삼각형이다. 베텔게우스는 육각형의 꼭짓점에 넣지 않는다.'}
 ]
-function chart(i){
+function chart(i,markers){
  const s=seasons[i]
  return `<svg class="chart" viewBox="0 0 600 360" role="img" aria-label="${s.title} 위치도">
  ${s.lines.map(d=>'<path d="'+d+'" stroke="#7884ad" fill="none" stroke-width="1.5"/>'+Array.from(d.matchAll(/(\d+) (\d+)/g),m=>'<circle cx="'+m[1]+'" cy="'+m[2]+'" r="3" fill="#fff"/>').join('')).join('')}
  <path d="${s.path}" fill="#88bfff09" stroke="#9dbfff" stroke-width="3"/>
  <path d="${s.extra||''}" fill="none" stroke="#ffae9f" stroke-dasharray="6 4" stroke-width="2"/>
- ${s.stars.map(([x,y,n,c,dx,dy])=>`<circle cx="${x}" cy="${y}" r="13" fill="#ffdf8028"/><circle cx="${x}" cy="${y}" r="6" fill="#ffe8ac"/><text text-anchor="middle" x="${x+dx}" y="${y+dy}" fill="#fff" font-size="19" font-weight="700">${n}<tspan x="${x+dx}" dy="21" fill="#b6c8ec" font-weight="500" font-size="16">${c}</tspan></text>`).join('')}</svg>`
+ ${markers??s.stars.map(([x,y,n,c,dx,dy])=>`<circle cx="${x}" cy="${y}" r="13" fill="#ffdf8028"/><circle cx="${x}" cy="${y}" r="6" fill="#ffe8ac"/><text text-anchor="middle" x="${x+dx}" y="${y+dy}" fill="#fff" font-size="19" font-weight="700">${n}<tspan x="${x+dx}" dy="21" fill="#b6c8ec" font-weight="500" font-size="16">${c}</tspan></text>`).join('')}</svg>`
 }
 function drawing(draft){
  const el=document.querySelector('#pad')

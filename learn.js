@@ -141,13 +141,13 @@ function notes(){
 function currentLesson(){return lessons.find(l=>l.code===notes().lesson)||lessons[0]}
 function learnLink(){
  const l=currentLesson()
- return `<button class="bookLink" onclick="study()"><span>${bookIcon}<b>개념 공부</b></span><span>${Object.values(notes().read).filter(Boolean).length} / ${lessons.length}단원 · ${l.week}주차 ${l.name}</span></button>`
+ return `<button class="bookLink" onclick="study()"><span>${bookIcon}<b>그림 개념 공부</b></span><span>${Object.values(notes().read).filter(Boolean).length} / ${lessons.length}단원 · ${l.week}주차 ${l.name}</span></button>`
 }
 function noteBody(l){
- return `<p class="lead">${l.lead}</p>
- ${l.sky===null?'':`<div class="skyStudy">${chart(l.sky)}<button class="expand" onclick="bigChart(${l.sky})">위치도 확대</button><button class="expand" onclick="essay(${l.sky})">직접 그리기</button></div>`}
+ return `${pictureLesson(l)}<details class="deep"><summary>시험 용어와 자세한 설명</summary><p class="lead">${l.lead}</p>
+ ${l.sky===null?'':`<div class="skyStudy">${chart(l.sky)}<p>${seasons[l.sky].tip}</p></div>`}
  <dl>${l.items.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
- <small>관련 자료 · ${[...new Set(l.qs.map(q=>q.ref.replace(l.week+'주차 PDF ','')))].join(' · ')}</small>`
+ <small>관련 자료 · ${[...new Set(l.qs.map(q=>q.ref.replace(l.week+'주차 PDF ','')))].join(' · ')}</small></details>`
 }
 function peek(qid){
  const l=findLesson(getQ(qid))
@@ -160,7 +160,7 @@ function study(code){
  const l=currentLesson(),a=notes(),read=a.read[l.code],again=bank.filter(q=>a.memory[q.id]===-1),known=l.qs.filter(q=>a.memory[q.id]===1).length
  const units=lessons.filter(u=>u.week===l.week)
  frame(`<div class="row learnTop"><button class="back" onclick="home()">학습실</button><button class="secondary" onclick="searchStudy()">개념 검색</button></div>
- <div class="row wrap"><h2>개념 공부</h2><button class="resume" onclick="cards('again')" ${again.length?'':'disabled'}>다시 볼 카드 ${again.length}</button></div>
+ <div class="row wrap"><h2>그림 개념 공부</h2><button class="resume" onclick="cards('again')" ${again.length?'':'disabled'}>다시 볼 카드 ${again.length}</button></div>
  <nav class="studyTabs" aria-label="공부할 주차">${topics.map((t,j)=>`<button aria-pressed="${j+9===l.week}" onclick="study('${j}-0')">${j+9}주차</button>`).join('')}</nav>
  <div class="learnLayout"><nav aria-label="단원" class="units"><h3>${topics[l.week-9]}</h3>${units.map(u=>`<button aria-pressed="${u===l}" onclick="study('${u.code}')">${u.name} ${a.read[u.code]?'✓':''}</button>`).join('')}
  <button class="allCards" onclick="cards('week')">이번 주 암기 카드 ${pool(l.week,0).length}장</button></nav>
@@ -173,6 +173,7 @@ function markRead(){
  const a=notes(),l=currentLesson()
  a.read[l.code]=!a.read[l.code];save()
  const btn=$('.mark');btn.textContent=a.read[l.code]?'✓ 읽음':'읽음 표시';btn.setAttribute('aria-pressed',String(a.read[l.code]))
+ $('.units [aria-pressed=true]').textContent=l.name+(a.read[l.code]?' ✓':'')
 }
 function nextLesson(){
  const l=currentLesson(),next=lessons[lessons.indexOf(l)+1]
@@ -184,7 +185,7 @@ function searchStudy(){
  const input=$('#term')
  input.oninput=()=>{
   const word=norm(input.value.trim())
-  const hits=lessons.filter(l=>norm([l.name,topics[l.week-9],l.lead,...l.items.flat(),...l.qs.flatMap(q=>[q.q,q.answers.flat().join(' ')])].join(' ')).includes(word))
+  const hits=lessons.filter(l=>norm([l.name,topics[l.week-9],l.lead,...pictureLessons[l.code].flat(),...l.items.flat(),...l.qs.flatMap(q=>[q.q,q.answers.flat().join(' ')])].join(' ')).includes(word))
   $('#matches').innerHTML=hits.map(l=>`<button onclick="study('${l.code}')"><small>${l.week}주차</small> ${l.name}</button>`).join('')||'<p>검색 결과가 없어요. 별 이름이나 핵심 용어로 찾아보세요.</p>'
  };input.oninput()
 }
@@ -219,7 +220,7 @@ function revealCard(text){
   save()
   node.innerHTML=feedback(q,a)+`<button class="primary full" onclick="rateCard(${a.ratio===1})">${deck.index+1===deck.ids.length?'결과 보기':'다음 문제'}</button>`
  }else{
-  node.innerHTML=`<div class="feedback"><h2 class="good">${q.answers.map(g=>g[0]).join(' · ')}</h2><p>${q.note}</p><small>${q.ref}</small></div><div class="actions"><button class="secondary" onclick="rateCard(false)">다시 볼래요</button><button class="primary" onclick="rateCard(true)">외웠어요</button></div>`
+  node.innerHTML=`<div class="feedback"><h2 class="good">${q.answers.map(g=>g[0]).join(' · ')}</h2><p>${q.note}</p><small>${q.ref}</small><button class="learnPeek" onclick="peek('${q.id}')">그림으로 이해하기</button></div><div class="actions"><button class="secondary" onclick="rateCard(false)">다시 볼래요</button><button class="primary" onclick="rateCard(true)">외웠어요</button></div>`
  }
 }
 function rateCard(ok){

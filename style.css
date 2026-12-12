@@ -238,3 +238,56 @@ dialog:has(.compact){width:min(680px,94vw)}
  .bookLink span:first-child{font-size:1rem;gap:8px}
 }
 @media(max-width:365px){.studyTabs{grid-template-columns:repeat(3,1fr)}}
+
+/* Illustrated lessons and short retrieval practice */
+.picIntro{display:flex;align-items:flex-start;gap:12px;margin:16px 0;padding:15px 16px;background:#242a52;border-radius:15px}
+.picIntro b{flex:none;background:#ffda86;color:#37273a;border-radius:8px;padding:3px 8px;font-size:.84rem}
+.picIntro p,.tile p,.picRound>p{margin:0;color:#eff2ff;font-size:1rem;line-height:1.65}
+.picIntro p{font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.four,.skyTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{background:radial-gradient(ellipse at 50% 16%,#233465,transparent 67%),#0a1431;border:1px solid var(--line);padding:12px 14px 16px;border-radius:16px}
+.sketch{display:block;width:100%;max-width:160px;margin:0 auto 7px;aspect-ratio:10/7}
+.tile strong,.picResult b{display:block;font-size:1.13rem;line-height:1.4;color:#8ef0d5}
+.tile:nth-child(2n) strong{color:#ffd688}
+.tile:nth-child(3n) strong{color:#bcb4ff}
+.tile p{font-size:.97rem;color:#dce6fc;margin-top:6px}
+.skyTiles .tile{display:flex;align-items:flex-start;gap:10px;padding:14px}
+.order{border-radius:50%;flex:none;width:26px;line-height:26px;text-align:center;color:#101935;font-weight:800;background:#92edd4}
+.skyStudy .chart{max-width:510px}
+.startPic{background:#8cead4;color:#112039;padding:13px}
+.startPic:hover{background:#affee9}
+.compact .startPic{display:none}
+.deep{margin:18px 0;border-block:1px solid var(--line);padding:14px 0}
+.deep summary{color:#cccaff;font-weight:700;cursor:pointer}
+.picRound{max-width:660px;margin:0 auto;text-align:center}
+.picRound .chart{max-width:415px;margin:18px auto}
+.picRound .sketch{max-width:210px;margin:10px auto}
+.picRound>p{font-size:1.14rem;max-width:440px;margin:auto}
+.picChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.picChoices button{padding:13px 8px}
+.picChoices .rightPick{color:#112039;background:#8cead4;opacity:1}
+.picChoices .wrongPick{color:#ffd7df;border-color:#ff9dad;opacity:1}
+.picResult{margin:14px auto}
+.picResult b{display:inline}
+.reader{container-type:inline-size}
+@container (max-width:550px){
+ .tiles{grid-template-columns:1fr}
+ .tile{display:flex;align-items:center;padding:10px 12px;gap:10px;background:linear-gradient(105deg,#1f3060,#0c1632)}
+ .tile .sketch{flex:none;width:32%;max-width:130px;margin:0}
+ .tile p{margin-top:3px}
+ .picIntro{display:block;padding:12px}
+ .picIntro p{margin-top:6px}
+}
+@media(max-width:540px){
+ .picChoices{grid-template-columns:1fr;gap:7px}
+ .picChoices button{padding:10px}
+ .picRound .sketch{max-width:160px}
+ .picRound>p{font-size:1rem}
+ .bookLink{display:block}
+ .bookLink span+span{display:block;text-align:left;margin-top:6px}
+}
+
+.picRound progress{margin:14px 0 20px}
+.picRound h2{margin:14px 0}
+
