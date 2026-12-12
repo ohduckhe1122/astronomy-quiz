@@ -25,8 +25,8 @@ async function api(i,k,params={}){
  return r.json()
 }
 function login(i){
- modal(`<form id="login" class="center p${i}">${planet(i)}<h2>${names[i]} 로그인</h2><p>개인 코드를 입력하면 다른 기기에서도<br>학습 기록을 이어갈 수 있어요.</p>
- <input type="hidden" autocomplete="username" value="${names[i]}"><input type="password" maxlength="55" aria-label="개인 로그인 코드" autocomplete="current-password" placeholder="개인 로그인 코드" required autofocus>
+ modal(`<form id="login" class="center p${i}">${planet(i)}<h2>${names[i]} 로그인</h2><p>숫자 4자리를 입력하면 다른 기기에서도<br>학습 기록을 이어갈 수 있어요.</p>
+ <input type="hidden" autocomplete="username" value="${names[i]}"><input type="password" inputmode="numeric" minlength="4" maxlength="4" pattern="[0-9]{4}" aria-label="개인 로그인 코드" autocomplete="current-password" placeholder="개인 로그인 코드 4자리" required autofocus>
  <p role="alert" id="message"></p><button class="primary full">로그인</button></form>`)
  const form=$('#login')
  form.onsubmit=async e=>{
@@ -35,10 +35,10 @@ function login(i){
   const btn=form.querySelector('button'),msg=$('#message')
   btn.disabled=true;btn.textContent='기록을 불러오는 중…'
   try{
-   if(k.length!==25)throw Error('401')
+   if(!/^\d{4}$/.test(k))throw Error('401')
    const res=await api(i,k)
-   if(dlg.open&&form.isConnected)enter(i,k,res)
-  }catch(err){msg.textContent=err.message==='401'?'이 프로필의 로그인 코드를 확인해 주세요.':'서버 연결을 확인한 뒤 다시 시도해 주세요.'}
+   if(dlg.open&&form.isConnected)enter(i,res.token,res)
+  }catch(err){msg.textContent=err.message==='429'?'로그인 시도가 많아요. 5분 뒤에 다시 시도해 주세요.':err.message==='401'?'이 프로필의 로그인 코드를 확인해 주세요.':'서버 연결을 확인한 뒤 다시 시도해 주세요.'}
   finally{btn.disabled=false;btn.textContent='로그인'}
  }
 }
