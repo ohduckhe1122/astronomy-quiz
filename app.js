@@ -332,19 +332,23 @@ function feedback(q,a){
  const state=a.ratio===1?'정답':a.ratio?'부분 정답':'오답'
  return `<div class="feedback"><b class="${a.ratio===1?'good':'bad'}">${state}</b><p>내 답 · ${escapeHTML(a.text)||'미입력'}</p><div class="answers">${q.answers.map((g,j)=>`<span class="${a.hits[j]?'good':'bad'}">${a.hits[j]?'✓':'·'} ${g[0]}</span>`).join('')}</div><p>${q.note}</p><small>${q.ref}${a.extra?' · 정답 외 표현이 있어요.':''}</small><button type="button" class="learnPeek" onclick="peek('${q.id}')">관련 개념 보기</button></div>`
 }
-// Let the browser submit answer forms. After grading, the form input is gone.
+// Enter follows the purple action in the active layer, even after a tool
+// button took focus. Use the actual button so form validation still runs.
 document.addEventListener('keydown',e=>{
- if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.keyCode===229||dlg.open||
+ if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.keyCode===229||
     e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
- const next=$('#app [data-next]')
- if(e.repeat&&(next||e.target.matches('#answer,#recallAnswer'))){
-  e.preventDefault()
-  return
- }
- if(next&&e.target===document.body){
-  e.preventDefault()
-  next.click()
- }
+ const target=e.target
+ if(target.isContentEditable||target.matches('textarea,select,summary,input:not(#answer):not(#recallAnswer)'))return
+ if(e.repeat){e.preventDefault();return}
+ // Respect an explicit cancel choice in a confirmation dialog.
+ if(dlg.open&&target.matches('button.secondary'))return
+ const layer=dlg.open?dlg:app
+ const actions=[...layer.querySelectorAll('button.primary:enabled')].filter(b=>b.getClientRects().length)
+ const action=actions.includes(target)?target:
+  actions.find(b=>b.hasAttribute('data-next')||b.id==='done')||actions[0]
+ if(!action)return
+ e.preventDefault()
+ action.click()
 })
 function quiz(){
  const r=data.run;if(!r)return home()
