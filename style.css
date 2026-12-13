@@ -307,8 +307,18 @@ dialog:has(.compact){width:min(680px,94vw)}
 .predictionRow:last-child{border-bottom:none}
 .predictionGroup{margin-top:18px}
 .predictionGroup .deep{border-bottom:0;margin:0;padding:14px 0}
-.pick.kinds button:last-child{grid-column:1/-1;color:#99edd8}
-.pick.kinds button:last-child[aria-pressed=true]{background:#155249;color:#d9fff1;border-color:#7ed6bc}
+.pick.kinds button:nth-child(5){color:#99edd8}
+.pick.kinds button:last-child,.emphasis,.priority b,.priority em{color:#ffdb89}
+.pick.kinds button:last-child[aria-pressed=true]{background:#523e22;color:#fff2d6;border-color:#f1cd85}
+.priority{margin:0 0 16px}
+.priority button{padding:16px 20px}
+.priority .featured svg{color:#ffdb89}
+.emphasisNote{margin-top:16px;border-left:3px solid #ffd484;padding:10px 14px;background:#ffdb8910;color:#e3eafa}
+.emphasisNote b{display:block;color:#ffdb89;margin-bottom:5px}
+.essayGuide{font-size:.94rem;color:#d3dfff}
+#examSeason{background:#14234a;color:#f4f6ff;border-radius:10px;border:1px solid var(--line);padding:10px;font:inherit}
+@media(max-width:540px){.qtools .emphasis{flex-basis:100%}.priority button{padding:14px}}
+.pick.kinds button:nth-child(5)[aria-pressed=true]{background:#155249;color:#d9fff1;border-color:#7ed6bc}
 @media(max-width:520px){
  .qtools,.predictionRow{gap:6px;font-size:.88rem}
  .qtools button,.predict{padding:9px 8px;font-size:.86rem}
