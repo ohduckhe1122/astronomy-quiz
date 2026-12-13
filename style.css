@@ -313,6 +313,9 @@ dialog:has(.compact){width:min(680px,94vw)}
 .priority{margin:0 0 16px}
 .priority button{padding:16px 20px}
 .priority .featured svg{color:#ffdb89}
+.reviewCards{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+button.starCards,.units .starCards{color:#ffdb89;border:1px solid #e8ba6055;background:#352d35}
+.starCards:enabled:hover{background:#4b3b37;border-color:#ffdb89}
 .emphasisNote{margin-top:16px;border-left:3px solid #ffd484;padding:10px 14px;background:#ffdb8910;color:#e3eafa}
 .emphasisNote b{display:block;color:#ffdb89;margin-bottom:5px}
 .essayGuide{font-size:.94rem;color:#d3dfff}

@@ -176,7 +176,8 @@ function home(){
  <div class="quick">
  <button onclick="review()"><div><b>오답 노트 <em>${wrong().length}</em></b><span>틀린 문제와 부분 정답 다시 풀기</span></div></button>
  <button onclick="setup(0,1)"><div><b>주요 문제 <em>${pool(0,1).length}</em></b><span>9~14주차 교재 핵심 개념</span></div></button>
- <button onclick="setup(0,3)"><div><b>내 별표 <em>${pool(0,3).length}</em></b><span>교재·서술형 기본 별표와 내가 추가한 문제</span></div></button></div>
+ <button onclick="setup(0,3)"><div><b>내 별표 <em>${pool(0,3).length}</em></b><span>교재·서술형 기본 별표와 내가 추가한 문제</span></div></button>
+ ${starCardsButton(0,'home')}</div>
  <div class="sectionTitle"><h2>최근 학습 기록</h2></div>
  ${historyHTML()}
  <p class="foot">★는 교재의 색 표시·비교표·질문과 서술형 범위를 바탕으로 고른 복습 표시입니다. 단답형 출제를 보장하지 않습니다.</p>`,'home')
@@ -189,6 +190,7 @@ function setup(w,f=0,count=10){
  ${w?`<button class="secondary full" style="margin:0 0 16px" onclick="study('${w-9}-0')">${w}주차 개념 공부</button>`:''}
  <h3>문제 유형</h3><div class="pick kinds">${modes.map((m,j)=>`<button aria-pressed="${j===f}" onclick="setup(scope,${j},limit)">${m} <small>${pool(w,j).length}</small></button>`).join('')}</div>
  ${f===HIGHLIGHTS?'<p class="note">교재 강조 내용과 서술형 범위에 연결된 단답형이에요. 채점 후 선정 이유와 교재 쪽수를 확인하세요.</p>':f===3?'<p class="note">기본 별표와 직접 표시한 문제를 함께 풀어요. 별표를 해제해도 교재·서술형 목록은 유지돼요.</p>':''}
+ ${f===3&&size?starCardsButton(w,'full'):''}
  <h3>한 번에 풀 문항 수</h3><div class="pick counts">${(w?[10,20,ALL]:[10,20,30,ALL]).map(c=>`<button aria-pressed="${count===c}" onclick="setup(scope,filter,${c})">${c===ALL?"전체":c+"문항"}</button>`).join('')}</div>
  <p class="note">${!size?(f===HIGHLIGHTS?'이 범위에는 교재 강조 문제가 없어요.':f===PREDICT?'퀴즈나 개념 공부에서 출제 예측을 눌러 단답형 문제를 담아 보세요.':f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'9~14주차 교재의 핵심 개념을 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
  <button class="primary full" ${size?'':'disabled'} onclick="begin()">${size?(count===ALL?size:Math.min(count,size))+'문항 '+(p?'새로 ':'')+'풀기':'풀 문제가 없어요'}</button>`)

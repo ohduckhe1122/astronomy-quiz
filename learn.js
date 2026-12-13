@@ -158,17 +158,24 @@ function peek(qid){
  modal(`<article class="reader compact"><span class="small">${l.week}주차 · 개념 공부</span><h2>${l.name}</h2>${noteBody(l)}<button class="secondary full" onclick="dlg.close()">풀이로 돌아가기</button></article>`)
  dlg.scrollTop=0
 }
+function starCardsButton(week,kind){
+ const n=pool(week,3).length
+ const label=`★ ${week?week+'주차 ':''}별표 암기 카드 · ${n}장`
+ const hint=n?'전 주차 내 별표만 섞어서 보기':'문제에서 ☆ 별표 추가를 눌러 보세요'
+ return `<button class="starCards ${kind}" onclick="cards('stars',null,${week})" ${n?'':'disabled'}>${kind==='home'?`<div><b>${label}</b><span>${hint}</span></div>`:label}</button>`
+}
 function study(code){
  dlg.close()
  if(code&&notes().lesson!==code){notes().lesson=code;save()}
  const l=currentLesson(),a=notes(),read=a.read[l.code],again=bank.filter(q=>a.memory[q.id]===-1),known=l.qs.filter(q=>a.memory[q.id]===1).length
  const units=lessons.filter(u=>u.week===l.week)
  frame(`<div class="row learnTop"><button class="back" onclick="home()">학습실</button><button class="secondary" onclick="searchStudy()">개념 검색</button></div>
- <div class="row wrap"><h2>그림 개념 공부</h2><button class="resume" onclick="cards('again')" ${again.length?'':'disabled'}>다시 볼 카드 ${again.length}</button></div>
+ <div class="row wrap"><h2>그림 개념 공부</h2><div class="reviewCards">${starCardsButton(0,'allWeeks')}<button class="resume" onclick="cards('again')" ${again.length?'':'disabled'}>다시 볼 카드 ${again.length}</button></div></div>
  ${predictionLink()}
  <nav class="studyTabs" aria-label="공부할 주차">${topics.map((t,j)=>`<button aria-pressed="${j+9===l.week}" onclick="study('${j}-0')">${j+9}주차</button>`).join('')}</nav>
  <div class="learnLayout"><nav aria-label="단원" class="units"><h3>${topics[l.week-9]}</h3>${units.map(u=>`<button aria-pressed="${u===l}" onclick="study('${u.code}')">${u.name} ${a.read[u.code]?'✓':''}</button>`).join('')}
- <button class="allCards" onclick="cards('week')">이번 주 암기 카드 ${pool(l.week,0).length}장</button></nav>
+ <button class="allCards" onclick="cards('week')">이번 주 암기 카드 ${pool(l.week,0).length}장</button>
+ ${starCardsButton(l.week,'allCards')}</nav>
  <article class="reader box"><div class="row"><small>${l.week}주차 · ${l.n+1} / ${units.length}단원</small><button aria-pressed="${!!read}" class="mark" onclick="markRead()">${read?'✓ 읽음':'읽음 표시'}</button></div>
  <h2>${l.name}</h2>${noteBody(l)}
  <div class="actions"><button class="primary" onclick="cards('unit')">암기 카드 · ${known}/${l.qs.length}</button><button class="secondary" onclick="cards('test')">관련 문제 ${l.qs.length}개 풀기</button></div>
@@ -195,20 +202,25 @@ function searchStudy(){
  };input.oninput()
 }
 let deck=null
-function cards(mode,ids){
+function cards(mode,ids,week=0){
+ dlg.close()
  const l=currentLesson()
- const list=ids?ids.map(getQ):mode==='week'?pool(l.week,0):mode==='again'?bank.filter(q=>notes().memory[q.id]===-1):l.qs
+ const list=ids?ids.map(getQ):mode==='stars'?pool(week,3):mode==='week'?pool(l.week,0):mode==='again'?bank.filter(q=>notes().memory[q.id]===-1):l.qs
  if(!list.length)return study()
  deck={mode,ids:shuffle(list.map(q=>q.id)),index:0,miss:[],good:0}
  studyCard()
 }
 function studyCard(){
  const {mode,ids,index,miss,good}=deck,test=mode==='test',q=getQ(ids[index])
- const title=test?'관련 문제':mode==='again'?'다시 볼 카드':'암기 카드'
+ const title=test?'관련 문제':mode==='again'?'다시 볼 카드':mode==='stars'?'★ 별표 암기 카드':'암기 카드'
  const bar=`<button class="back" onclick="study()">개념 공부</button>`
  if(!q){
-  frame(`${bar}<section class="box center"><p class="small">${title} 완료</p><h2>${test?'정답':'외운 카드'} ${good} / ${ids.length}</h2><div class="actions centered">
-  ${miss.length?`<button class="primary" onclick="cards(deck.mode,deck.miss)">다시 보기 · ${miss.length}개</button>`:''}<button class="secondary" onclick="study()">단원으로 돌아가기</button><button class="secondary" onclick="cards(deck.mode,deck.ids)">한 번 더</button></div></section>`,'learn')
+  const keep=id=>mode!=='stars'||isStarred(getQ(id))
+  deck.retry=miss.filter(keep)
+  deck.repeat=ids.filter(keep)
+  frame(`${bar}<section class="box center"><p class="small">${title} 완료</p><h2>${test?'정답':'외운 카드'} ${good} / ${ids.length}</h2>
+  ${deck.repeat.length<ids.length?'<p>별표를 해제한 카드는 다음 복습에서 빠져요.</p>':''}<div class="actions centered">
+  ${deck.retry.length?`<button class="primary" onclick="cards(deck.mode,deck.retry)">다시 보기 · ${deck.retry.length}개</button>`:''}<button class="secondary" onclick="study()">단원으로 돌아가기</button>${deck.repeat.length?`<button class="secondary" onclick="cards(deck.mode,deck.repeat)">한 번 더</button>`:''}</div></section>`,'learn')
   return
  }
  frame(`${bar}<section class="box question memory"><div class="row"><span class="small">${q.w}주차 · ${title}</span><b>${index+1} / ${ids.length}</b></div>
