@@ -209,7 +209,10 @@ function studyCard(){
  frame(`${bar}<section class="box question memory"><div class="row"><span class="small">${q.w}주차 · ${title}</span><b>${index+1} / ${ids.length}</b></div>
  <progress value="${index+1}" max="${ids.length}"></progress><h2>${q.q}</h2>
  <div id="recalled">${test?`<form id="trial"><input id="recallAnswer" maxlength="180" aria-label="단답형 답안" placeholder="${q.answers.length>1?'쉼표로 구분해 '+q.answers.length+'개 입력':'답을 입력하세요'}" autocomplete="off"><div class="actions"><button type="button" class="secondary" onclick="revealCard('')">모르겠어요</button><button class="primary">채점하기</button></div></form>`:'<p>먼저 답을 말해 본 뒤 확인하세요.</p><button class="primary full" onclick="revealCard()">답 보기</button>'}</div></section>`,'learn')
- if(test)$('#trial').onsubmit=e=>{e.preventDefault();revealCard($('#recallAnswer').value.trim())}
+ if(test){
+  $('#trial').onsubmit=e=>{e.preventDefault();revealCard($('#recallAnswer').value.trim())}
+  if(innerWidth>700)$('#recallAnswer').focus()
+ }
 }
 function revealCard(text){
  const q=getQ(deck.ids[deck.index]),node=$('#recalled')
@@ -218,7 +221,7 @@ function revealCard(text){
   data.marks[q.id]=a
   notes().memory[q.id]=a.ratio===1?1:-1
   save()
-  node.innerHTML=feedback(q,a)+`<button class="primary full" onclick="rateCard(${a.ratio===1})">${deck.index+1===deck.ids.length?'결과 보기':'다음 문제'}</button>`
+  node.innerHTML=feedback(q,a)+`<button class="primary full" data-next onclick="rateCard(${a.ratio===1})">${deck.index+1===deck.ids.length?'결과 보기':'다음 문제'}</button>`
  }else{
   node.innerHTML=`<div class="feedback"><h2 class="good">${q.answers.map(g=>g[0]).join(' · ')}</h2><p>${q.note}</p><small>${q.ref}</small><button class="learnPeek" onclick="peek('${q.id}')">그림으로 이해하기</button></div><div class="actions"><button class="secondary" onclick="rateCard(false)">다시 볼래요</button><button class="primary" onclick="rateCard(true)">외웠어요</button></div>`
  }

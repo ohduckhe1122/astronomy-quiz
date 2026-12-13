@@ -290,4 +290,7 @@ dialog:has(.compact){width:min(680px,94vw)}
 
 .picRound progress{margin:14px 0 20px}
 .picRound h2{margin:14px 0}
+@media (hover:hover) and (pointer:fine){
+ #response .primary::after,#trial .primary::after,[data-next]::after{content:"Enter ↵";display:inline-block;margin-left:10px;font:600 12px/1.4 system-ui;padding:1px 5px;border:1px solid #14163455;border-radius:5px;vertical-align:middle}
+}
 

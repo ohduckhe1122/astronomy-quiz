@@ -265,6 +265,6 @@ function playPicture(pick=null){
  ${l.sky===null?sketch(kind):pictureMap(l,kind)}
  <p>${clue}</p><div class="picChoices">${options}</div>
  ${answered?`<div role="status" class="picResult">${correct?'정답이야!':'정답은'} <b>${term}</b></div>
- <button class="primary full" onclick="pictureGame.index++;playPicture()">${index+1===order.length?'결과 보기':'다음 그림'}</button>`:''}</section>`,'learn')
+ <button class="primary full" data-next onclick="pictureGame.index++;playPicture()">${index+1===order.length?'결과 보기':'다음 그림'}</button>`:''}</section>`,'learn')
 }
 

@@ -246,6 +246,20 @@ function feedback(q,a){
  const state=a.ratio===1?'정답':a.ratio?'부분 정답':'오답'
  return `<div class="feedback"><b class="${a.ratio===1?'good':'bad'}">${state}</b><p>내 답 · ${escapeHTML(a.text)||'미입력'}</p><div class="answers">${q.answers.map((g,j)=>`<span class="${a.hits[j]?'good':'bad'}">${a.hits[j]?'✓':'·'} ${g[0]}</span>`).join('')}</div><p>${q.note}</p><small>${q.ref}${a.extra?' · 정답 외 표현이 있어요.':''}</small><button type="button" class="learnPeek" onclick="peek('${q.id}')">관련 개념 보기</button></div>`
 }
+// Let the browser submit answer forms. After grading, the form input is gone.
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.keyCode===229||dlg.open||
+    e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
+ const next=$('#app [data-next]')
+ if(e.repeat&&(next||e.target.matches('#answer,#recallAnswer'))){
+  e.preventDefault()
+  return
+ }
+ if(next&&e.target===document.body){
+  e.preventDefault()
+  next.click()
+ }
+})
 function quiz(){
  const r=data.run;if(!r)return home()
  if(r.pos===r.ids.length)return essay(r.season,true)
@@ -258,7 +272,7 @@ function quiz(){
  <form id="response">${answered?feedback(q,a):`<input maxlength="180" id="answer" aria-label="단답형 답안" autocomplete="off" placeholder="${q.answers.length>1?'쉼표로 구분해 '+q.answers.length+'개 입력':'답을 입력하세요'}" value="${escapeHTML(a.text)}">`}
  <div class="actions">${r.pos>0?'<button type="button" class="secondary" onclick="move(-1)">이전</button>':''}
  ${!r.exam&&!answered?'<button class="secondary" type="button" onclick="check(true)">모르겠어요</button>':''}
- <button class="primary">${r.exam||answered?(r.pos===r.ids.length-1?r.exam?'서술형 풀기':'결과 보기':'다음 문제'):'정답 확인'}</button></div></form></section>`,'quiz')
+ <button class="primary" ${answered?'data-next':''}>${r.exam||answered?(r.pos===r.ids.length-1?r.exam?'서술형 풀기':'결과 보기':'다음 문제'):'정답 확인'}</button></div></form></section>`,'quiz')
  if(!$('#response'))return
  if($('#answer')){
   $('#answer').oninput=e=>{r.entries[q.id]={text:e.target.value};save()}
