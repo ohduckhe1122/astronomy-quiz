@@ -107,6 +107,26 @@ let scope=0,filter=0,limit=10,completed=null
 function pool(w=scope,f=filter){
  return bank.filter(q=>(w===0||q.w===w)&&[true,q.core,data.marks[q.id]?.ratio<1,!!data.stars?.[q.id]][f])
 }
+// Keep completed scores. Retired answers stay keyed to their original IDs only.
+function refreshQuestions(run){
+ if(!run.ids.some(qid=>replacements[qid]))return true
+ const selectedOnly=run.filter===2||run.filter===3
+ const later=[],ids=[]
+ let pos=0
+ run.ids.forEach((qid,i)=>{
+  const replacement=replacements[qid]
+  if(replacement){
+   if(selectedOnly)return
+   if(i<run.pos){later.push(replacement);return}
+  }
+  if(i<run.pos)pos++
+  ids.push(replacement||qid)
+ })
+ run.ids=ids.concat(later)
+ if(!run.ids.length)return false
+ run.pos=Math.min(pos,run.ids.length-1)
+ return true
+}
 function normalizeRuns(){
  data.paused??={}
  data.stars??={}
@@ -117,6 +137,10 @@ function normalizeRuns(){
   r.scope??=r.exam?15:(parseInt(r.title)||0)
   r.filter??=r.title==='오답 복습'?2:0
   r.limit??=r.ids.length<=10?10:20
+  if(!refreshQuestions(r))delete data.run
+ }
+ for(const [slot,run] of Object.entries(data.paused)){
+  if(!refreshQuestions(run))delete data.paused[slot]
  }
 }
 // Keep full-course progress separate from short random sets.
@@ -146,7 +170,7 @@ function home(){
  <div class="sectionTitle"><h2>집중 복습</h2></div>
  <div class="quick"><button class="featured" onclick="essay(3)">${penIcon}<div><b>별자리 서술형</b><span>사계절 그리기와 예시 답안</span></div></button>
  <button onclick="review()"><div><b>오답 노트 <em>${wrong().length}</em></b><span>틀린 문제와 부분 정답 다시 풀기</span></div></button>
- <button onclick="setup(0,1)"><div><b>주요 문제 <em>${pool(0,1).length}</em></b><span>교재 핵심 개념과 시험 안내 예시</span></div></button>
+ <button onclick="setup(0,1)"><div><b>주요 문제 <em>${pool(0,1).length}</em></b><span>9~14주차 교재 핵심 개념</span></div></button>
  <button onclick="setup(0,3)"><div><b>내 별표 <em>${pool(0,3).length}</em></b><span>내가 표시한 문제 모아 풀기</span></div></button></div>
  <div class="sectionTitle"><h2>최근 학습 기록</h2></div>
  ${historyHTML()}
@@ -160,7 +184,7 @@ function setup(w,f=0,count=10){
  ${w?`<button class="secondary full" style="margin:0 0 16px" onclick="study('${w-9}-0')">${w}주차 개념 공부</button>`:''}
  <h3>문제 유형</h3><div class="pick kinds">${modes.map((m,j)=>`<button aria-pressed="${j===f}" onclick="setup(scope,${j},limit)">${m} <small>${pool(w,j).length}</small></button>`).join('')}</div>
  <h3>한 번에 풀 문항 수</h3><div class="pick counts">${(w?[10,20,ALL]:[10,20,30,ALL]).map(c=>`<button aria-pressed="${count===c}" onclick="setup(scope,filter,${c})">${c===ALL?"전체":c+"문항"}</button>`).join('')}</div>
- <p class="note">${!size?(f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'교재의 핵심 개념과 예시를 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
+ <p class="note">${!size?(f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'9~14주차 교재의 핵심 개념을 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
  <button class="primary full" ${size?'':'disabled'} onclick="begin()">${size?(count===ALL?size:Math.min(count,size))+'문항 '+(p?'새로 ':'')+'풀기':'풀 문제가 없어요'}</button>`)
 }
 function park(){

@@ -23,8 +23,9 @@ const chapters=[
 '제3법칙 · 조화|같은 별을 돌 때 공전 주기 T와 궤도 장반경 a는 T² ∝ a³을 따른다. 장반경이 4배라면 주기의 제곱은 64배, 주기는 8배다.'],
 ['갈릴레이의 관측',[10,11,12,13,14,15,32,33,34,35],
 '1609년 갈릴레이는 직접 만든 약 20배 망원경으로 하늘을 살폈다. 관측한 대상과 그 의미를 짝지어 외우자.',
-'목성의 네 위성|이오 · 유로파 · 가니메데 · 칼리스토. 다른 천체를 중심으로 도는 위성이 있으므로 모든 천체가 지구만 돈다고 볼 수 없다.',
-'금성과 태양|금성의 다양한 위상은 금성이 태양을 도는 모형으로 설명된다. 흑점의 이동은 태양 자전의 단서다. 흑점의 생성과 소멸을 묻는 시험 안내 예시의 답은 다이나모 이론이다.',
+'토성의 귀|갈릴레이의 1610년 관측 스케치에는 토성의 고리가 양옆에 작은 귀가 붙은 것처럼 나타난다.',
+'금성과 태양|금성의 다양한 위상은 금성이 태양을 도는 모형으로 설명된다. 흑점의 이동은 태양 자전의 단서다.',
+'달에서의 낙하 실험|아폴로 15호의 달 표면 실험은 공기 저항이 거의 없을 때 망치와 깃털이 함께 떨어지는 모습을 보여 줬다.',
 '달과 은하수|달 표면에는 크레이터가 있고, 뿌옇던 은하수는 수많은 별로 나뉘어 보였다.',
 '운동과 저서|운동을 유지될 수 있는 상태로 보았다. 『두 가지 주요한 우주 체계에 관한 대화』에서 살비아티가 코페르니쿠스의 입장을 대변한다.']
 ],[
@@ -131,7 +132,7 @@ const chapters=[
 ]]
 
 const lessons=chapters.flatMap((parts,w)=>parts.map(([name,numbers,lead,...items],n)=>({
- name,week:w+9,n,code:w+'-'+n,lead,items:items.map(x=>x.split('|')),qs:numbers.map(k=>getQ(w+'-'+k)),sky:w===4&&n>=3?n-3:null
+ name,week:w+9,n,code:w+'-'+n,lead,items:items.map(x=>x.split('|')),qs:numbers.map(k=>getQ(questionId(w,k))),sky:w===4&&n>=3?n-3:null
 })))
 const findLesson=q=>lessons.find(l=>l.qs.includes(q))
 const bookIcon='<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>'
