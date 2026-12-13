@@ -102,15 +102,16 @@ function frame(html,page){
  <main class="study">${html}</main>`
  window.scrollTo(0,0)
 }
-const modes=['전체 문제','주요 문제','틀린 문제','내 별표']
+const PREDICT=4
+const modes=['전체 문제','주요 문제','틀린 문제','내 별표','내 출제 예측']
 let scope=0,filter=0,limit=10,completed=null
 function pool(w=scope,f=filter){
- return bank.filter(q=>(w===0||q.w===w)&&[true,q.core,data.marks[q.id]?.ratio<1,!!data.stars?.[q.id]][f])
+ return bank.filter(q=>(w===0||q.w===w)&&[true,q.core,data.marks[q.id]?.ratio<1,!!data.stars?.[q.id],predicted(q.id)][f])
 }
 // Keep completed scores. Retired answers stay keyed to their original IDs only.
 function refreshQuestions(run){
  if(!run.ids.some(qid=>replacements[qid]))return true
- const selectedOnly=run.filter===2||run.filter===3
+ const selectedOnly=run.filter>=2
  const later=[],ids=[]
  let pos=0
  run.ids.forEach((qid,i)=>{
@@ -145,8 +146,8 @@ function normalizeRuns(){
 }
 // Keep full-course progress separate from short random sets.
 const ALL=-1, COURSE=16
-const slotFor=(w,count)=>w===0&&count===ALL?COURSE:w
-const activeSlot=()=>data.run?slotFor(data.run.scope,data.run.limit):null
+const slotFor=(w,count,f=0)=>f===PREDICT?100+w:w===0&&count===ALL?COURSE:w
+const activeSlot=()=>data.run?slotFor(data.run.scope,data.run.limit,data.run.filter):null
 function pending(slot){return activeSlot()===slot?data.run:data.paused[slot]}
 function fullCourse(){
  if(pending(COURSE)&&!pending(COURSE).filter)return resume(COURSE)
@@ -161,7 +162,7 @@ function home(){
  <div class="actions"><button class="primary" onclick="setup(0)">전 주차 랜덤</button><button class="secondary" onclick="fullCourse()">${bank.length}문항 전체 ${full&&!full.filter?"이어풀기":"풀기"}</button><button class="secondary" onclick="examIntro()">모의고사${pending(15)?' 이어풀기':''}</button></div>
  ${r?`<button class="resume" onclick="quiz()">${escapeHTML(r.title)} 이어풀기 · ${r.pos+1} / ${r.ids.length+Number(r.exam)}</button>`:''}
  <div class="meter" style="--percent:${360*n/bank.length}deg"><div><b>${n}<small> / ${bank.length}</small></b>맞힌 문제</div></div></section>
- ${learnLink()}
+ ${learnLink()}${predictionLink()}
  <div class="sectionTitle"><h2>주차별 문제 풀기</h2><small>10문항 · 20문항 · 전체</small></div>
  <div class="weeks">${topics.map((t,i)=>{
  const w=i+9,set=pool(w,0),done=set.filter(q=>data.marks[q.id]?.ratio===1).length,paused=pending(w)
@@ -178,13 +179,13 @@ function home(){
 }
 function setup(w,f=0,count=10){
  scope=w;filter=f;limit=count
- const slot=slotFor(w,count),p=pending(slot),size=pool().length
+ const slot=slotFor(w,count,f),p=pending(slot),size=pool().length
  modal(`<h2>${w?w+'주차':'전 주차 랜덤'}</h2><p>${w?topics[w-9]:'9~14주차 · 매번 새로 섞어요'}</p>
  ${p?`<button class="full resume" onclick="resume(${slot})">이어서 풀기 · ${escapeHTML(p.title)} ${p.pos+1}/${p.ids.length}</button>`:''}
  ${w?`<button class="secondary full" style="margin:0 0 16px" onclick="study('${w-9}-0')">${w}주차 개념 공부</button>`:''}
  <h3>문제 유형</h3><div class="pick kinds">${modes.map((m,j)=>`<button aria-pressed="${j===f}" onclick="setup(scope,${j},limit)">${m} <small>${pool(w,j).length}</small></button>`).join('')}</div>
  <h3>한 번에 풀 문항 수</h3><div class="pick counts">${(w?[10,20,ALL]:[10,20,30,ALL]).map(c=>`<button aria-pressed="${count===c}" onclick="setup(scope,filter,${c})">${c===ALL?"전체":c+"문항"}</button>`).join('')}</div>
- <p class="note">${!size?(f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'9~14주차 교재의 핵심 개념을 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
+ <p class="note">${!size?(f===PREDICT?'퀴즈나 개념 공부에서 출제 예측을 눌러 단답형 문제를 담아 보세요.':f===3?'문제를 풀면서 별표를 눌러 저장하세요.':'이 범위에는 아직 틀린 문제가 없어요.'):count===ALL?'선택한 '+size+'문항을 무작위로 한 번씩 풀어요. 중간에 나가도 이어서 풀 수 있어요.':size<count?'해당하는 '+size+'문항만 중복 없이 출제해요.':f===1?'9~14주차 교재의 핵심 개념을 중심으로 골랐어요.':f===2?'부분 정답도 포함합니다. 맞히면 오답에서 빠져요.':'시간 제한 없이 무작위로 풀 수 있어요.'}</p>
  <button class="primary full" ${size?'':'disabled'} onclick="begin()">${size?(count===ALL?size:Math.min(count,size))+'문항 '+(p?'새로 ':'')+'풀기':'풀 문제가 없어요'}</button>`)
 }
 function park(){
@@ -200,13 +201,13 @@ function launch(w,f,count,ids,exam=false){
  if(!ids.length)return setup(w,f,count)
  dlg.close()
  park()
- delete data.paused[slotFor(w,count)]
+ delete data.paused[slotFor(w,count,f)]
  const title=exam?'모의고사':(w?w+'주차':'전 주차')+' '+(f?modes[f]:count===ALL?'전체 풀기':'랜덤')
  data.run={scope:w,filter:f,limit:count,title,ids,pos:0,entries:{},exam,season:Math.floor(Math.random()*4),draft:newDraft()}
  save();quiz()
 }
 function begin(confirmed=false){
- if(pending(slotFor(scope,limit))&&!confirmed){
+ if(pending(slotFor(scope,limit,filter))&&!confirmed){
   modal(`<h2>새로 풀까요?</h2><p>이 범위에서 풀던 묶음만 교체돼요. 채점 기록과 다른 주차의 진도는 유지됩니다.</p><button class="primary full" onclick="begin(true)">새로 풀기</button><button class="secondary full" onclick="setup(scope,filter,limit)">돌아가기</button>`)
   return
  }
@@ -221,7 +222,7 @@ function repeatSet(kind){
  const {scope:w,filter:f,limit:c,ids,entries}=completed
  if(kind==='next')return drawSet(w,f,c,ids)
  const retry=kind==='wrong'
- launch(w,retry?2:f,c,shuffle(ids.filter(x=>!retry||entries[x].ratio<1)))
+ launch(w,retry&&f!==PREDICT?2:f,c,shuffle(ids.filter(x=>!retry||entries[x].ratio<1)))
 }
 function starLabel(q){return data.stars[q.id]?'★ 별표 해제':'☆ 별표 추가'}
 function toggleStar(btn){
@@ -231,12 +232,73 @@ function toggleStar(btn){
 }
 
 
+// Use the profile's existing save/sync cycle. A picture and a written question
+// about the same concept are separate exercises, each with its own stable key.
+function predicted(k){return !!data.predictions?.[k]}
+function pictureKey(l,tile){return 'pic-'+l.code+'-'+tile[0]}
+function predictionButton(k){
+ const on=predicted(k)
+ return `<button type="button" class="predict" data-predict="${k}" aria-pressed="${on}" onclick="togglePrediction(this)">${on?'✓ 예측함':'+ 출제 예측'}</button>`
+}
+function predictionLink(){
+ return `<button class="bookLink predictionLink" onclick="predictions()"><span><b>내 출제 예측 <em data-pred-count>${Object.keys(data.predictions||{}).length}</em></b></span><span>예측한 문제만 다시 풀기 →</span></button>`
+}
+function togglePrediction(btn){
+ const k=btn.dataset.predict,on=!predicted(k)
+ data.predictions??={}
+ if(on)data.predictions[k]=true
+ else delete data.predictions[k]
+ save()
+ document.querySelectorAll('[data-predict="'+k+'"]').forEach(b=>{
+  b.setAttribute('aria-pressed',String(on))
+  b.textContent=on?'✓ 예측함':'+ 출제 예측'
+ })
+ document.querySelectorAll('[data-pred-count]').forEach(b=>b.textContent=Object.keys(data.predictions).length)
+ if(view==='predictions'){
+  const y=window.scrollY,expanded=[...document.querySelectorAll('.predictionGroup details[open]')].map(d=>d.dataset.week)
+  predictions()
+  document.querySelectorAll('.predictionGroup details').forEach(d=>d.open=expanded.includes(d.dataset.week))
+  window.scrollTo(0,y)
+ }else if(!dlg.open&&innerWidth>700&&btn.matches(':focus:not(:focus-visible)')){
+  const input=$('#answer, #recallAnswer, [data-next]')
+  if(input)input.focus({preventScroll:true})
+ }
+}
+function predictedPictures(){
+ return lessons.flatMap(l=>pictureLessons[l.code].slice(1)
+  .filter(tile=>predicted(pictureKey(l,tile))).map(tile=>({l,tile})))
+}
+function predictionRow(k,title){
+ return `<div class="predictionRow"><span>${escapeHTML(title)}</span>${predictionButton(k)}</div>`
+}
+function predictions(){
+ const questions=pool(0,PREDICT),pics=predictedPictures(),essays=seasons.map((s,i)=>i).filter(i=>predicted('essay-'+i))
+ const total=questions.length+pics.length+essays.length
+ const paused=[0,9,10,11,12,13,14].map(w=>{
+  const slot=slotFor(w,ALL,PREDICT),r=pending(slot)
+  return r?`<button class="resume full" onclick="resume(${slot})">${escapeHTML(r.title)} 이어풀기 · ${r.pos+1}/${r.ids.length}</button>`:''
+ }).join('')
+ frame(`<div class="row learnTop"><button class="back" onclick="home()">학습실</button><button class="secondary" onclick="study()">그림 개념 공부</button></div>
+ <div class="sectionTitle"><h2>내 출제 예측 · ${total}개</h2></div>
+ <p>시험에 나올 것 같아 직접 고른 문제예요. 맞혀도 남아 있고, ‘✓ 예측함’을 다시 누르면 빠져요.</p>
+ ${paused}
+ ${!total?`<section class="box center"><h3>아직 표시한 문제가 없어요</h3><p>퀴즈나 개념 공부에서 ‘+ 출제 예측’을 눌러 보세요.</p><button class="primary" onclick="setup(0)">퀴즈 풀기</button></section>`:''}
+ ${questions.length?`<section class="box predictionGroup"><div class="row wrap"><h3>단답형 · ${questions.length}문항</h3>
+ <button class="primary" onclick="setup(0,PREDICT,ALL)">예측 문제 풀기</button></div>
+ ${topics.map((t,j)=>{
+  const qs=questions.filter(q=>q.w===j+9)
+  return qs.length?`<details class="deep" data-week="${j+9}"><summary>${j+9}주차 · ${t} (${qs.length})</summary><button class="secondary full" onclick="setup(${j+9},PREDICT,ALL)">이 주차만 풀기</button>${qs.map(q=>predictionRow(q.id,q.q)).join('')}</details>`:''
+ }).join('')}</section>`:''}
+ ${pics.length?`<section class="box predictionGroup"><div class="row wrap"><h3>그림 · ${pics.length}문제</h3><button class="primary" onclick="startPredictedPictures()">그림 다시 풀기</button></div>
+ ${pics.map(({l,tile})=>predictionRow(pictureKey(l,tile),l.week+'주차 · '+tile[1])).join('')}</section>`:''}
+ ${essays.length?`<section class="box predictionGroup"><h3>별자리 서술형</h3>${essays.map(i=>`<div class="predictionRow"><button class="secondary" onclick="essay(${i})">${seasons[i].name}철 다시 그리기</button>${predictionButton('essay-'+i)}</div>`).join('')}</section>`:''}`,'predictions')
+}
 function historyHTML(){
  return data.history.length?data.history.slice(0,6).map(a=>`<div class="record row"><span>${escapeHTML(a.title)} <small>${new Date(a.when).toLocaleDateString('ko-KR')}</small></span><b>${escapeHTML(a.result)}</b></div>`).join(''):'<p>완료한 학습 기록이 여기에 표시됩니다.</p>'
 }
 function record(title,result){data.history.unshift({title,result,when:Date.now()});data.history.length=Math.min(20,data.history.length)}
 function review(){
- frame(`<button class="back" onclick="home()">학습실</button><div class="sectionTitle"><h2>오답 노트 · ${wrong().length}문항</h2>${wrong().length?'<button class="primary" onclick="setup(0,2)">오답 다시 풀기</button>':''}</div>${wrong().map(q=>`<details class="box"><summary>${q.q}</summary>${feedback(q,data.marks[q.id])}</details>`).join('')||'<div class="box">아직 오답이 없어요. 단답형 문제를 풀어 보세요.</div>'}`,'review')
+ frame(`<button class="back" onclick="home()">학습실</button><div class="sectionTitle"><h2>오답 노트 · ${wrong().length}문항</h2>${wrong().length?'<button class="primary" onclick="setup(0,2)">오답 다시 풀기</button>':''}</div>${wrong().map(q=>`<details class="box"><summary>${q.q}</summary>${predictionButton(q.id)}${feedback(q,data.marks[q.id])}</details>`).join('')||'<div class="box">아직 오답이 없어요. 단답형 문제를 풀어 보세요.</div>'}`,'review')
 }
 function shuffle(list){
  let a=[...list]
@@ -291,7 +353,7 @@ function quiz(){
  frame(`<button class="back" onclick="home()">학습실</button><section class="box question">
  <div class="row"><span class="small">${escapeHTML(r.title)}${r.scope>=9&&r.scope<=14?"":" · "+q.w+"주차"}</span><b>${r.pos+1} / ${r.ids.length+Number(!!r.exam)}</b></div>
  <progress max="${r.ids.length+Number(!!r.exam)}" value="${r.pos+1}"></progress>
- <div class="qtools"><span>${q.core?'주요 문제':''}</span><button aria-pressed="${!!data.stars[q.id]}" onclick="toggleStar(this)">${starLabel(q)}</button></div>
+ <div class="qtools"><span>${q.core?'주요 문제':''}</span><button aria-pressed="${!!data.stars[q.id]}" onclick="toggleStar(this)">${starLabel(q)}</button>${predictionButton(q.id)}</div>
  <h2>${q.q}</h2>
  <form id="response">${answered?feedback(q,a):`<input maxlength="180" id="answer" aria-label="단답형 답안" autocomplete="off" placeholder="${q.answers.length>1?'쉼표로 구분해 '+q.answers.length+'개 입력':'답을 입력하세요'}" value="${escapeHTML(a.text)}">`}
  <div class="actions">${r.pos>0?'<button type="button" class="secondary" onclick="move(-1)">이전</button>':''}
@@ -330,7 +392,7 @@ function finish(){
  delete data.run;save(0)
  frame(`<section class="box center"><div class="small">${escapeHTML(r.title)} 완료</div><h1>${result}</h1><p>단답형 환산 점수 · 각 항목에 같은 부분 점수 적용</p>
  <div class="actions centered">${r.exam?'<button class="primary" onclick="essay(data.last.season,false,true)">서술형 답안 비교</button>':''}${r.exam?'':`${r.limit!==ALL&&pool(r.scope,r.filter).length?'<button class="primary" onclick="repeatSet(\'next\')">다음 랜덤 묶음</button>':''}<button class="secondary" onclick="repeatSet('same')">같은 문제 다시 풀기</button>${score<r.ids.length?'<button class="secondary" onclick="repeatSet(\'wrong\')">이번 오답만 다시 풀기</button>':''}`}<button class="secondary" onclick="review()">오답 노트</button><button class="secondary" onclick="home()">학습실</button></div></section><h2>단답형 풀이</h2>
- ${r.ids.map(qid=>`<details class="box"><summary>${r.entries[qid].ratio===1?'✓':'○'} ${getQ(qid).q}</summary>${feedback(getQ(qid),r.entries[qid])}</details>`).join('')}`,'result')
+ ${r.ids.map(qid=>`<details class="box"><summary>${r.entries[qid].ratio===1?'✓':'○'} ${getQ(qid).q}</summary>${predictionButton(qid)}${feedback(getQ(qid),r.entries[qid])}</details>`).join('')}`,'result')
 }
 function essay(i,exam=false,last=false,show=false){
  season=i;reveal=show||last
@@ -338,7 +400,7 @@ function essay(i,exam=false,last=false,show=false){
  frame(`<div class="row"><button class="back" onclick="home()">학습실</button></div>
  <div class="row wrap"><h2>${exam?'모의고사 · 19 / 19':last?'최근 모의고사 답안':'별자리 서술형'}</h2>
  ${exam||last?'':`<div class="tabs">${seasons.map((a,j)=>`<button class="${j===i?'chosen':''}" onclick="essay(${j})">${a.name}</button>`).join('')}</div>`}</div>
- <section class="box"><h3>${s.name}철의 대표 별자리를 찾는 방법을 설명하고, ${i===2?'기준이 되는 도형과 주변 별자리':'주요 1등성의 이름과 별자리'}의 상대 위치를 그리세요.</h3>
+ <section class="box"><div class="qtools"><span>${s.name}철 서술형</span>${predictionButton('essay-'+i)}</div><h3>${s.name}철의 대표 별자리를 찾는 방법을 설명하고, ${i===2?'기준이 되는 도형과 주변 별자리':'주요 1등성의 이름과 별자리'}의 상대 위치를 그리세요.</h3>
  <div class="split"><div><div class="row"><b>내 그림</b>${last?'':`<div><button id="undo">한 획 취소</button><button id="erase">지우기</button></div>`}</div>
  <canvas aria-label="별자리 그리기 영역" width="1200" height="720" id="pad"></canvas>
  <small>${last?'제출된 그림':'점을 찍거나 마우스와 손가락으로 선을 그리세요.'}</small></div>

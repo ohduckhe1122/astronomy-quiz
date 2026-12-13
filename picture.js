@@ -225,21 +225,35 @@ function pictureMap(l,focus=null){
 }
 function pictureLesson(l){
  const [phrase,...tiles]=pictureLessons[l.code],sky=l.sky!==null
- const blocks=tiles.map(([kind,term,clue],i)=>`<div class="tile">${sky?`<span class="order">${i+1}</span>`:sketch(kind)}<div><strong>${term}</strong><p>${clue}</p></div></div>`).join('')
+ const blocks=tiles.map(([kind,term,clue],i)=>`<div class="tile">${sky?`<span class="order">${i+1}</span>`:sketch(kind)}<div><strong>${term}</strong><p>${clue}</p>${predictionButton(pictureKey(l,tiles[i]))}</div></div>`).join('')
  return `<div class="picIntro"><b>기억 한 줄</b><p>${phrase}</p></div>
- ${sky?`<div class="skyStudy">${pictureMap(l)}<button class="expand" onclick="bigChart(${l.sky})">별 이름 보기</button><button class="expand" onclick="essay(${l.sky})">직접 그리기</button></div>`:''}
+ ${sky?`<div class="skyStudy">${pictureMap(l)}<button class="expand" onclick="bigChart(${l.sky})">별 이름 보기</button><button class="expand" onclick="essay(${l.sky})">직접 그리기</button><div class="predictionRow"><span>${seasons[l.sky].name}철 서술형</span>${predictionButton('essay-'+l.sky)}</div></div>`:''}
  <div class="tiles ${sky?'skyTiles':tiles.length===4?'four':''}">${blocks}</div>
  <button class="startPic full" onclick="startPicture()">그림 보고 맞히기 · ${tiles.length}문제</button>`
 }
 let pictureGame
+function startPredictedPictures(retry=false){
+ const order=retry?pictureGame.missed:predictedPictures()
+ if(!order.length)return predictions()
+ pictureGame={mixed:true,order:shuffle(order),index:0,missed:[]}
+ playPicture()
+}
 function startPicture(retry=false){
  const l=currentLesson(),tiles=pictureLessons[l.code].slice(1)
  pictureGame={l,tiles,order:shuffle(retry?pictureGame.missed:tiles),index:0,missed:[]}
  playPicture()
 }
 function playPicture(pick=null){
- const state=pictureGame,{l,tiles,order,index,missed}=state,row=order[index]
- const bar='<button class="back" onclick="study()">그림 개념 공부</button>'
+ const state=pictureGame,{mixed,order,index,missed}=state,item=order[index]
+ const bar=mixed?'<button class="back" onclick="predictions()">내 출제 예측</button>':'<button class="back" onclick="study()">그림 개념 공부</button>'
+ if(mixed&&!item){
+  frame(`${bar}<section class="box center picRound"><h2>예측한 그림 · ${order.length-missed.length} / ${order.length}개 정답</h2>
+  <div class="actions centered">${missed.length?`<button class="primary" onclick="startPredictedPictures(true)">틀린 ${missed.length}개 다시</button>`:''}
+  <button class="secondary" onclick="startPredictedPictures()">예측 그림 다시 풀기</button><button class="secondary" onclick="predictions()">목록 보기</button></div></section>`,'learn')
+  return
+ }
+ const {l,tile:row}=mixed?item:{l:state.l,tile:item}
+ const tiles=mixed?pictureLessons[l.code].slice(1):state.tiles
  if(!row){
   frame(`${bar}<section class="box center picRound"><small>${l.name}</small>
    <h2>${missed.length?'한 번 더 기억해 볼까?':'모두 맞혔어!'}</h2><b>${order.length-missed.length} / ${order.length}개 정답</b>
@@ -255,12 +269,13 @@ function playPicture(pick=null){
  }else{
   if(state.done)return
   state.done=true
-  if(state.choices[pick]!==row)missed.push(row)
+  if(state.choices[pick]!==row)missed.push(item)
  }
  const correct=state.choices[pick]===row
  const options=state.choices.map((t,i)=>`<button class="secondary ${answered?(t===row?'rightPick':i===pick?'wrongPick':''):''}" ${answered?'disabled':`onclick="playPicture(${i})"`}>${answered&&t===row?'✓ ':''}${t[1]}</button>`).join('')
  frame(`${bar}<section class="box picRound"><div class="row"><small>${l.week}주차 · 그림 보고 맞히기</small><b>${index+1} / ${order.length}</b></div>
  <progress max="${order.length}" value="${index+1}"></progress>
+ ${predictionButton(pictureKey(l,row))}
  <h2>${l.sky===null?'그림에 어울리는 말은?':'물음표 자리에 들어갈 이름은?'}</h2>
  ${l.sky===null?sketch(kind):pictureMap(l,kind)}
  <p>${clue}</p><div class="picChoices">${options}</div>

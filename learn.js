@@ -145,7 +145,10 @@ function learnLink(){
  return `<button class="bookLink" onclick="study()"><span>${bookIcon}<b>그림 개념 공부</b></span><span>${Object.values(notes().read).filter(Boolean).length} / ${lessons.length}단원 · ${l.week}주차 ${l.name}</span></button>`
 }
 function noteBody(l){
- return `${pictureLesson(l)}<details class="deep"><summary>시험 용어와 자세한 설명</summary><p class="lead">${l.lead}</p>
+ return `${pictureLesson(l)}
+ <details class="deep predictionList"><summary>단답형 출제 예측 · ${l.qs.length}문항에서 고르기</summary>
+ ${l.qs.map(q=>predictionRow(q.id,q.q)).join('')}</details>
+ <details class="deep"><summary>시험 용어와 자세한 설명</summary><p class="lead">${l.lead}</p>
  ${l.sky===null?'':`<div class="skyStudy">${chart(l.sky)}<p>${seasons[l.sky].tip}</p></div>`}
  <dl>${l.items.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
  <small>관련 자료 · ${[...new Set(l.qs.map(q=>q.ref.replace(l.week+'주차 PDF ','')))].join(' · ')}</small></details>`
@@ -162,6 +165,7 @@ function study(code){
  const units=lessons.filter(u=>u.week===l.week)
  frame(`<div class="row learnTop"><button class="back" onclick="home()">학습실</button><button class="secondary" onclick="searchStudy()">개념 검색</button></div>
  <div class="row wrap"><h2>그림 개념 공부</h2><button class="resume" onclick="cards('again')" ${again.length?'':'disabled'}>다시 볼 카드 ${again.length}</button></div>
+ ${predictionLink()}
  <nav class="studyTabs" aria-label="공부할 주차">${topics.map((t,j)=>`<button aria-pressed="${j+9===l.week}" onclick="study('${j}-0')">${j+9}주차</button>`).join('')}</nav>
  <div class="learnLayout"><nav aria-label="단원" class="units"><h3>${topics[l.week-9]}</h3>${units.map(u=>`<button aria-pressed="${u===l}" onclick="study('${u.code}')">${u.name} ${a.read[u.code]?'✓':''}</button>`).join('')}
  <button class="allCards" onclick="cards('week')">이번 주 암기 카드 ${pool(l.week,0).length}장</button></nav>
@@ -208,7 +212,7 @@ function studyCard(){
   return
  }
  frame(`${bar}<section class="box question memory"><div class="row"><span class="small">${q.w}주차 · ${title}</span><b>${index+1} / ${ids.length}</b></div>
- <progress value="${index+1}" max="${ids.length}"></progress><h2>${q.q}</h2>
+ <progress value="${index+1}" max="${ids.length}"></progress><div class="qtools"><span>${q.core?'주요 문제':''}</span>${predictionButton(q.id)}</div><h2>${q.q}</h2>
  <div id="recalled">${test?`<form id="trial"><input id="recallAnswer" maxlength="180" aria-label="단답형 답안" placeholder="${q.answers.length>1?'쉼표로 구분해 '+q.answers.length+'개 입력':'답을 입력하세요'}" autocomplete="off"><div class="actions"><button type="button" class="secondary" onclick="revealCard('')">모르겠어요</button><button class="primary">채점하기</button></div></form>`:'<p>먼저 답을 말해 본 뒤 확인하세요.</p><button class="primary full" onclick="revealCard()">답 보기</button>'}</div></section>`,'learn')
  if(test){
   $('#trial').onsubmit=e=>{e.preventDefault();revealCard($('#recallAnswer').value.trim())}
